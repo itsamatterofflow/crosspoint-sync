@@ -18,4 +18,13 @@ export default defineConfig({
     host: host || false,
     hmr: host ? { protocol: 'ws', host, port: 1421 } : undefined,
   },
+  // Node 25 turns on its own localStorage, which shadows jsdom's and has no clear()/getItem()
+  // without --localstorage-file. Switch it off in test workers so jsdom's storage is used.
+  test: {
+    poolOptions: {
+      forks: {
+        execArgv: process.allowedNodeEnvironmentFlags.has('--experimental-webstorage') ? ['--no-experimental-webstorage'] : [],
+      },
+    },
+  },
 })

@@ -13,6 +13,8 @@ vi.mock('./ShareSheet.jsx', () => ({
   default: ({ render }) => <button onClick={render}>Render calendar share</button>,
 }))
 
+// The goal count is split across a big number and smaller words.
+const goalText = (text) => (_, el) => el.tagName === 'P' && el.textContent === text
 const day = (s) => Date.parse(`${s}T00:00:00Z`)
 const anchorDay = (s) => (day(s) - Date.UTC(2000, 0, 1)) / 86400000
 const activity = {
@@ -29,7 +31,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('excludes CrossPaper from finished Stats tiles and list until enabled', () => {
+it('excludes CrossPaper from finished Stats counts and list until enabled', () => {
   const at = day('2026-09-29') / 1000
   const books = [
     { document: 'novel', title: 'A novel', status: 'finished' },
@@ -39,13 +41,13 @@ it('excludes CrossPaper from finished Stats tiles and list until enabled', () =>
     { document: 'novel', completed: true, finished_at: at },
     { document: 'paper', completed: true, finished_at: at },
   ] }
-  const { getAllByText, queryByText, rerender } = render(<Stats session={{}} books={books} activity={data} />)
-  expect(getAllByText('Books finished')[0].nextElementSibling.textContent).toBe('1')
-  expect(queryByText('CrossPaper Sep 29 2026')).toBeNull()
+  const { getByText, queryAllByText, rerender } = render(<Stats session={{}} books={books} activity={data} />)
+  expect(getByText(/finished\.$/).textContent).toBe('1 book finished.')
+  expect(queryAllByText('CrossPaper Sep 29 2026')).toHaveLength(0)
   setIncludeCrossPaperInFinishedBooks(true, {})
   rerender(<Stats session={{}} books={books} activity={data} />)
-  expect(getAllByText('Books finished')[0].nextElementSibling.textContent).toBe('2')
-  expect(queryByText('CrossPaper Sep 29 2026')).toBeTruthy()
+  expect(getByText(/finished\.$/).textContent).toBe('2 books finished.')
+  expect(queryAllByText('CrossPaper Sep 29 2026').length).toBeGreaterThan(0)
 })
 
 it('leaves Stats unchanged without a current-year goal and adds progress only after opt-in', () => {
@@ -54,7 +56,7 @@ it('leaves Stats unchanged without a current-year goal and adds progress only af
   rerender(<Stats session={{}} books={[]} activity={activity} goals={{ goals: [] }} />)
   expect(container.innerHTML).toBe(original)
   rerender(<Stats session={{}} books={[]} activity={activity} goals={{ goals: [{ year: 2026, target: 12, completed: 4 }] }} />)
-  expect(getByText('4 of 12 books')).toBeTruthy()
+  expect(getByText(goalText('4 of 12 books'))).toBeTruthy()
   rerender(<Stats session={{}} books={[]} activity={activity} goals={{ goals: [] }} />)
   expect(container.innerHTML).toBe(original)
 })
@@ -225,47 +227,42 @@ describe('daily reading time', () => {
     ['empty', []],
   ])('hides both tiles when daily history is %s', (_, daily) => {
     const { queryByText, getByText } = render(<Stats session={{}} books={[]} summary={{ ...summary, daily }} />)
-    expect(queryByText('Today')).toBeNull()
-    expect(queryByText('7-day average')).toBeNull()
+    expect(queryByText(/^Today /)).toBeNull()
+    expect(queryByText(/7-day average/)).toBeNull()
     expect(getByText('Time read').nextElementSibling.textContent).toBe('1h')
   })
 
   it('shows zero for Today when only earlier days have reading time', () => {
     const daily = [{ date: '2026-09-24', seconds: 4200 }]
     const { getByText } = render(<Stats session={{}} books={[]} summary={{ ...summary, daily }} />)
-    expect(getByText('Today').nextElementSibling.textContent).toBe('0m')
-    expect(getByText('7-day average').nextElementSibling.textContent).toBe('10m')
+    expect(getByText(/^Today /).textContent).toBe('Today 0m. 7-day average 10m.')
   })
 
   it.each(['2026-09-23', '2026-10-01'])('shows both zero tiles when history exists outside the past week: %s', (date) => {
     const daily = [{ date, seconds: 4200 }]
     const { getByText } = render(<Stats session={{}} books={[]} summary={{ ...summary, daily }} />)
-    expect(getByText('Today').nextElementSibling.textContent).toBe('0m')
-    expect(getByText('7-day average').nextElementSibling.textContent).toBe('0m')
+    expect(getByText(/^Today /).textContent).toBe('Today 0m. 7-day average 0m.')
   })
 
   it('reveals both tiles when the first daily record arrives and keeps them after it ages out', () => {
     const props = { session: {}, books: [] }
     const { queryByText, getByText, rerender } = render(<Stats {...props} summary={{ ...summary, daily: [] }} />)
-    expect(queryByText('Today')).toBeNull()
-    expect(queryByText('7-day average')).toBeNull()
+    expect(queryByText(/^Today /)).toBeNull()
+    expect(queryByText(/7-day average/)).toBeNull()
 
     const daily = [{ date: '2026-09-30', seconds: 4200 }]
     rerender(<Stats {...props} summary={{ ...summary, daily }} />)
-    expect(getByText('Today').nextElementSibling.textContent).toBe('1h 10m')
-    expect(getByText('7-day average').nextElementSibling.textContent).toBe('10m')
+    expect(getByText(/^Today /).textContent).toBe('Today 1h 10m. 7-day average 10m.')
 
     vi.setSystemTime(new Date('2026-10-07T12:00:00Z'))
     rerender(<Stats {...props} summary={{ ...summary, daily }} />)
-    expect(getByText('Today').nextElementSibling.textContent).toBe('0m')
-    expect(getByText('7-day average').nextElementSibling.textContent).toBe('0m')
+    expect(getByText(/^Today /).textContent).toBe('Today 0m. 7-day average 0m.')
   })
 
   it.each([0, 4200])('shows both tiles for a recorded Today value of %s seconds', (seconds) => {
     const daily = [{ date: '2026-09-30', seconds }]
     const { getByText } = render(<Stats session={{}} books={[]} summary={{ ...summary, daily }} />)
-    expect(getByText('Today').nextElementSibling.textContent).toBe(seconds ? '1h 10m' : '0m')
-    expect(getByText('7-day average').nextElementSibling.textContent).toBe(seconds ? '10m' : '0m')
+    expect(getByText(/^Today /).textContent).toBe(`Today ${seconds ? '1h 10m' : '0m'}. 7-day average ${seconds ? '10m' : '0m'}.`)
   })
 })
 
@@ -286,8 +283,8 @@ describe('reading grids', () => {
     const { queryByText, getByText, getByRole, getByLabelText } = render(
       <Stats session={{}} books={[]} summary={{ ...summary, daily }} activity={synced} />,
     )
-    expect(queryByText('Today')).toBeNull()
-    expect(queryByText('7-day average')).toBeNull()
+    expect(queryByText(/^Today /)).toBeNull()
+    expect(queryByText(/7-day average/)).toBeNull()
     expect(getByText(/Less/)).toBeTruthy()
     expect(getByLabelText('Wed, Sep 30: 5 pages')).toBeTruthy()
     expect(getByLabelText('Mon, Sep 28: 20 pages')).toBeTruthy()
@@ -308,8 +305,7 @@ describe('reading grids', () => {
     fireEvent.click(getByRole('button', { name: 'Earlier' }))
     rerender(<Stats {...props} summary={{ ...summary, daily: [{ date: '2026-09-30', seconds }] }} />)
     expect(getByText('August 2026')).toBeTruthy()
-    expect(getByText('Today')).toBeTruthy()
-    expect(getByText('7-day average')).toBeTruthy()
+    expect(getByText(/^Today .*7-day average/)).toBeTruthy()
     fireEvent.click(getByRole('button', { name: 'Later' }))
     expect(getByLabelText(`Wed, Sep 30: 5 pages · ${seconds ? '1h 10m' : '0m'} reading time`)).toBeTruthy()
   })
@@ -362,16 +358,16 @@ describe('reading grids', () => {
     }
     const { getByText, rerender, container } = render(<Stats session={{}} books={[]} summary={summary} />)
     expect(getByText('Current streak').nextElementSibling.textContent).toBe('8 days')
-    expect(getByText('Longest streak').nextElementSibling.textContent).toBe('12 days')
+    expect(getByText('Current streak').nextElementSibling.nextElementSibling.textContent).toBe('Your best is 12 days. 5 more to beat it.')
     const combined = { ...summary, anchor_day: anchorDay('2026-09-28'), history_b64: btoa(String.fromCharCode(1)) }
     const synced = { books: [], days: [], reading_days: ['2026-09-29', '2026-09-30'] }
     rerender(<Stats session={{}} books={[]} summary={combined} activity={synced} />)
     expect(getByText('Current streak').nextElementSibling.textContent).toBe('3 days')
     expect(container.querySelectorAll('[data-tip$=": read"]').length).toBe(3)
-    expect(getByText('Longest streak').nextElementSibling.textContent).toBe('3 days')
+    expect(getByText('Current streak').nextElementSibling.nextElementSibling.textContent).toBe('Your best streak yet.')
     rerender(<Stats session={{}} books={[]} summary={combined} activity={{ ...synced, reading_days: [] }} />)
     expect(getByText('Current streak').nextElementSibling.textContent).toBe('0 days')
-    expect(getByText('Longest streak').nextElementSibling.textContent).toBe('1 days')
+    expect(getByText('Current streak').nextElementSibling.nextElementSibling.textContent).toBe('Your best is 1 day. 2 more to beat it.')
   })
 
   it('shows recorded daily time on hover and touch without inventing time for other dates', () => {
@@ -459,9 +455,9 @@ describe('reading grids', () => {
     }
     const { container } = render(<Stats session={{}} books={[]} summary={summary} />)
     const cls = (date) => [...container.querySelectorAll('[data-tip]')].find((el) => el.dataset.tip.startsWith(date)).className
-    expect(cls('Wed, Sep 30')).toContain('bg-brand-200')
-    expect(cls('Tue, Sep 29')).toContain('bg-brand-300')
-    expect(cls('Mon, Sep 28')).toContain('bg-brand-500')
+    expect(cls('Wed, Sep 30')).toContain('tape-shade-1')
+    expect(cls('Tue, Sep 29')).toContain('tape-shade-2')
+    expect(cls('Mon, Sep 28')).toContain('tape-shade-4')
     expect(cls('Sun, Sep 27')).toContain('ring-brand-400')
     expect(cls('Sat, Sep 26')).toContain('bg-stone-100')
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5)
@@ -493,9 +489,9 @@ describe('reading grids', () => {
     ]
     const { container } = render(<Stats session={{}} books={[]} summary={null} activity={{ ...activity, days, reading_days: [] }} />)
     const cls = (date) => container.querySelector(`[aria-label^="${date}"]`).className
-    expect(cls('Wed, Sep 30')).toContain('bg-brand-200')
-    expect(cls('Tue, Sep 29')).toContain('bg-brand-300')
-    expect(cls('Mon, Sep 28')).toContain('bg-brand-500')
+    expect(cls('Wed, Sep 30')).toContain('tape-shade-1')
+    expect(cls('Tue, Sep 29')).toContain('tape-shade-2')
+    expect(cls('Mon, Sep 28')).toContain('tape-shade-4')
   })
 })
 
@@ -525,11 +521,62 @@ it('says page counts are still being looked up', () => {
   expect(queryByRole('status')).toBeNull()
 })
 
-it('shows the covers of the three books finished last this year on the goal card, newest first', () => {
+it('shelves the covers of the books finished this year on the goal card, oldest first', () => {
   const finishes = { old: '2025-12-30', first: '2026-02-01', second: '2026-03-01', third: '2026-04-01', fourth: '2026-05-01' }
   const books = [...Object.keys(finishes), 'paper'].map((document) => ({ document, title: document === 'paper' ? 'CrossPaper Sep 29 2026' : document, status: 'finished', cover_url: `https://covers.test/${document}.jpg` }))
   const data = { ...activity, books: Object.entries({ ...finishes, paper: '2026-09-29' }).map(([document, d]) => ({ document, completed: true, finished_at: day(d) / 1000 })) }
-  const { getByText } = render(<Stats session={{}} books={books} activity={data} goals={{ goals: [{ year: 2026, target: 12, completed: 4 }] }} />)
-  const card = getByText('4 of 12 books').parentElement.parentElement
-  expect([...card.querySelectorAll('img')].map((i) => i.src)).toEqual(['fourth', 'third', 'second'].map((d) => `https://covers.test/${d}.jpg`))
+  const { getByRole } = render(<Stats session={{}} books={books} activity={data} goals={{ goals: [{ year: 2026, target: 12, completed: 4 }] }} />)
+  const shelf = getByRole('list', { name: 'Books toward your goal' })
+  expect([...shelf.querySelectorAll('img')].map((i) => i.src)).toEqual(['first', 'second', 'third', 'fourth'].map((d) => `https://covers.test/${d}.jpg`))
+  expect(shelf.children).toHaveLength(12)
+})
+
+it('shows an empty account as empty slips and dashed goal slots, with no reading list', () => {
+  const empty = { books: [], days: [], reading_days: [], pages_total: 0 }
+  const { getByRole, getByText, queryByText } = render(<Stats session={{}} books={[]} activity={empty} goals={{ goals: [{ year: 2026, target: 12, completed: 0 }] }} />)
+  const shelf = getByRole('list', { name: 'Books toward your goal' })
+  expect(shelf.children).toHaveLength(12)
+  expect(shelf.querySelectorAll('a')).toHaveLength(0)
+  expect(getByText(goalText('0 of 12 books'))).toBeTruthy()
+  expect(getByText('Pages read').nextElementSibling.textContent).toBe('0')
+  expect(getByText('0 books finished.')).toBeTruthy()
+  expect(getByText('Books you finish show up here.')).toBeTruthy()
+  expect(queryByText('Reading now')).toBeNull()
+})
+
+it('puts the book furthest along next on the goal shelf and lists books in progress', () => {
+  const books = [
+    { document: 'a', title: 'Almost', status: 'reading', percentage: 0.81, timestamp: day('2026-09-29') / 1000 },
+    { document: 'b', title: 'Barely', status: 'reading', percentage: 0.12, timestamp: day('2026-09-30') / 1000 },
+  ]
+  const { getByRole, getByText } = render(<Stats session={{}} books={books} activity={activity} goals={{ goals: [{ year: 2026, target: 12, completed: 0 }] }} />)
+  expect(getByRole('link', { name: 'Book 1, up next: Almost, 81% read' })).toBeTruthy()
+  expect(getByText('2 books')).toBeTruthy()
+  // Last read first.
+  expect([...getByText('Reading now').closest('div').parentElement.querySelectorAll('li')].map((li) => li.querySelector('.truncate').textContent)).toEqual(['Barely', 'Almost'])
+})
+
+it('switches the Activity slip between reading days and pages per week', () => {
+  const { getByRole, queryByRole } = render(<Stats session={{}} books={[]} activity={activity} />)
+  expect(getByRole('tab', { name: 'Reading days' }).getAttribute('aria-selected')).toBe('true')
+  expect(getByRole('button', { name: 'Share your reading days' })).toBeTruthy()
+  fireEvent.click(getByRole('tab', { name: 'Pages per week' }))
+  expect(getByRole('tabpanel', { name: 'Pages per week' })).toBeTruthy()
+  expect(queryByRole('button', { name: 'Share your reading days' })).toBeNull()
+})
+
+it('keeps sessions, pages turned, finished this year and per-book averages on the overview', () => {
+  const books = ['old', 'new', 'open'].map((document) => ({ document, title: document, status: document === 'open' ? 'reading' : 'finished' }))
+  const data = { ...activity, books: [
+    { document: 'old', completed: true, finished_at: day('2025-06-01') / 1000, days_to_finish: 10, page_count: 300, pages_read: 300 },
+    { document: 'new', completed: true, finished_at: day('2026-03-01') / 1000, days_to_finish: 4, page_count: 200, pages_read: 200 },
+    { document: 'open', page_count: 100, pages_read: 50 },
+  ] }
+  const summary = {
+    devices: [{ device: 'CrossInk' }], history_b64: '', anchor_day: anchorDay('2026-09-30'),
+    seconds: 3600, pages: 1234, sessions: 42, tod: [0, 0, 0, 0], dow: [0, 0, 0, 0, 0, 0, 0],
+  }
+  const { getByText } = render(<Stats session={{}} books={books} summary={summary} activity={data} />)
+  expect(getByText('42 sessions · 1,234 pages turned')).toBeTruthy()
+  expect(getByText('1 this year · 200 pages per book · 7 days per book')).toBeTruthy()
 })

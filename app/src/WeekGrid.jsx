@@ -8,12 +8,12 @@ export const FALLBACK_PAGES = 20 // median assumed until there is enough history
 // A day the reader marked read but recorded no amount for: outlined, not shaded.
 export const UNKNOWN_SHADE = 'bg-stone-100 ring-1 ring-inset ring-brand-400'
 
-export function ShadeLegend({ unknown }) {
+export function ShadeLegend({ unknown, shades = SHADES }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[0.65rem] text-stone-400">
       <div className="flex items-center gap-1">
         Less
-        {SHADES.map((c) => (
+        {shades.map((c) => (
           <span key={c} aria-hidden="true" className={`size-2.5 rounded-[2px] ${c}`} />
         ))}
         More

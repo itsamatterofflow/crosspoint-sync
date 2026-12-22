@@ -58,7 +58,7 @@ export default function ImportedAssets({ kind, actionLabel, onAction, actionDisa
       {groupEntries && <p className="text-xs/5 text-stone-500">Styles from the same family send together.</p>}
       <div className="mt-1 divide-y divide-stone-200">
         {entries.map(entry => (
-          <div key={entry.id} className="flex items-center gap-2 py-2">
+          <div key={entry.id} className="flex items-center gap-2 py-3 md:py-2">
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-stone-900">{entry.name}</span>
             <button disabled={actionDisabled || jobs.has(entry.id)} onClick={() => act(entry)} className="h-9 shrink-0 rounded-lg px-2 text-sm font-semibold text-brand-600 active:bg-stone-100 disabled:opacity-40">{jobs.has(entry.id) ? 'Processing…' : actionLabel}</button>
             <button disabled={jobs.has(entry.id) || removalDisabled} onClick={() => act(entry, true)} aria-label={`Remove ${entry.name}`} className="-mr-2 grid size-9 shrink-0 place-items-center rounded-full text-stone-400 active:bg-stone-100 disabled:opacity-40"><X className="size-4" /></button>

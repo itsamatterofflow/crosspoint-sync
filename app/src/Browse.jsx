@@ -363,7 +363,7 @@ function BookPage({ cat, entryKey }) {
 
           {about.length > 0 && (
             <section className="mt-8">
-              <h2 className="font-display text-xl font-semibold text-stone-900">About this book</h2>
+              <h2 className="font-display text-[1.375rem] font-semibold text-stone-900">About this book</h2>
               {about.map((p, i) => (
                 <p key={i} className="mt-2 text-[0.95rem]/7 text-stone-700">
                   {p}
@@ -384,10 +384,10 @@ function BookPage({ cat, entryKey }) {
 
           {details.length > 0 && (
             <section className="mt-8">
-              <h2 className="font-display text-xl font-semibold text-stone-900">Details</h2>
+              <h2 className="font-display text-[1.375rem] font-semibold text-stone-900">Details</h2>
               <Card className="mt-3 divide-y divide-stone-100">
                 {details.map(([label, value], i) => (
-                  <div key={i} className="px-4 py-3 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
+                  <div key={i} className="px-4 py-4 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4 md:py-3">
                     <dt className="text-xs font-medium text-stone-500 sm:pt-0.5">{label}</dt>
                     <dd className="mt-0.5 text-sm/6 break-words text-stone-800 sm:mt-0">{value}</dd>
                   </div>
@@ -399,7 +399,7 @@ function BookPage({ cat, entryKey }) {
 
           {related.length > 0 && (
             <section className="mt-8">
-              <h2 className="font-display text-xl font-semibold text-stone-900">More like this</h2>
+              <h2 className="font-display text-[1.375rem] font-semibold text-stone-900">More like this</h2>
               <Card className="mt-3 divide-y divide-stone-100">
                 {related.map((l) => (
                   <a key={l.href} href={href(cat, 'f', l.href)} className="flex min-h-12 items-center gap-3 px-4 py-2.5 active:bg-stone-50">
@@ -718,7 +718,7 @@ function FeedView({ cat, url, query }) {
           {rows.length > 0 && (
             <Card className="mt-5 divide-y divide-stone-100">
               {rows.map((l, i) => (
-                <a key={`${l.href}-${i}`} href={href(cat, 'f', l.href)} className="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-stone-50">
+                <a key={`${l.href}-${i}`} href={href(cat, 'f', l.href)} className="flex min-h-14 items-center gap-3 px-4 py-4 md:py-3 active:bg-stone-50">
                   <BookOpen className="size-5 shrink-0 text-stone-400" strokeWidth={1.75} />
                   <span className="min-w-0 flex-1 text-[0.95rem] font-medium text-stone-900">{l.title ?? l.href}</span>
                   <ChevronRight className="size-5 text-stone-300" />

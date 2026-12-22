@@ -1,10 +1,11 @@
 import { hasReadingTime, readingStreak } from './readingHistory.js'
+import Stats from './Stats.jsx'
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, ChevronRight, Merge, Star } from 'lucide-react'
+import { BookOpen, ChevronRight, Merge, Plus, Star } from 'lucide-react'
 import { isApp } from './api.js'
 import { countFinishedBooks, useIncludeCrossPaperInFinishedBooks } from './crossPaperCounts.js'
 import { StarRating, firstDuplicate } from './Book.jsx'
-import { STATUS, Sheet, Cover, EmptyAction, EmptyState, ProgressBar, ago, duration, pct, useSwipeTabs } from './ui.jsx'
+import { STATUS, Sheet, Cover, EmptyAction, EmptyState, FOLDER_ROW, FOLDERS, Paperclip, ProgressBar, SLIP_H2, ago, duration, folderTab, pct, useSwipeTabs } from './ui.jsx'
 
 function greeting() {
   const now = new Date()
@@ -16,27 +17,74 @@ function greeting() {
   return 'Hello, night owl'
 }
 
-function ReadingCard({ session, book }) {
+// Hand-placed paper: each card in the reading stack gets its own tilt.
+const TILT = [
+  { card: '-rotate-[0.25deg]', book: '-rotate-[4deg]' },
+  { card: 'rotate-[0.2deg]', book: 'rotate-[3deg]' },
+  { card: '', book: '-rotate-[2deg]' },
+  { card: '-rotate-[0.2deg]', book: 'rotate-[5deg]' },
+  { card: 'rotate-[0.25deg]', book: '-rotate-[3.5deg]' },
+]
+
+// The cover as a held book: a darker spine down its left edge and the page block showing under it.
+function HeldBook({ session, book, tilt }) {
+  return (
+    <div className={`relative w-[78px] shrink-0 self-start rounded-[3px] bg-brand-600 pb-4 pl-3 md:w-[114px] md:pb-5 ${tilt}`}>
+      <div aria-hidden="true" className="absolute inset-y-0 left-0 w-3 rounded-l-[3px] bg-black/20" />
+      <div aria-hidden="true" className="absolute right-1 bottom-1 left-3 h-3.5 border-t-2 border-stone-100 bg-[repeating-linear-gradient(to_bottom,var(--color-paper)_0_2px,var(--color-paper-edge)_2px_3px)]" />
+      <Cover session={session} book={book} className="w-full rounded-l-none rounded-r-[3px] shadow-none ring-0" />
+    </div>
+  )
+}
+
+function ReadingCard({ session, book, index = 0 }) {
+  const look = TILT[index % TILT.length]
+  // A clipped-on note for a book in its last stretch.
+  const almostDone = !book.history_only && book.percentage >= 0.8
   return (
     <a href={`#/book/${book.document}`} className="block">
-      <div className="relative mt-5 flex items-start gap-4 rounded-xl bg-surface p-4 ring-1 ring-stone-950/5 md:gap-8 md:p-6">
-        <div aria-hidden="true" className="paper-grain pointer-events-none absolute inset-0 rounded-xl opacity-[0.04]" />
-        <div aria-hidden="true" className="dot-field-sm pointer-events-none absolute inset-y-0 right-0 w-1/2 rounded-r-xl text-stone-200 [mask-image:linear-gradient(to_left,black,transparent)]" />
-        <Cover session={session} book={book} className="w-28 sm:w-36 md:w-40" />
+      <div className={`relative flex h-full gap-3.5 slip p-4 md:gap-5 md:px-5 md:py-[18px] ${look.card}`}>
+        {almostDone && (
+          <span aria-hidden="true" className="absolute top-2 right-2.5 z-10 rotate-[5deg] rounded-[2px_2px_2px_8px] border border-note-edge bg-note px-2.5 pt-3 pb-1.5 sm:-top-1 sm:rounded-[2px_2px_2px_10px] sm:px-3.5 sm:pt-4 sm:pb-2 shadow-[1px_2px_0_rgb(0_0_0/0.12)]">
+            <Paperclip className="absolute -top-3 left-3 h-7 w-3 sm:-top-3.5 sm:left-4 sm:h-9 sm:w-3.5 -rotate-[62deg] text-stone-400" />
+            <span className="font-hand text-sm/none whitespace-nowrap text-note-ink sm:text-lg/none">Almost done</span>
+          </span>
+        )}
+        <HeldBook session={session} book={book} tilt={look.book} />
         <div className="relative flex min-w-0 flex-1 flex-col self-stretch">
-          <p className="text-xs font-medium text-brand-600">{book.history_only ? 'Reading history' : 'Continue reading'}</p>
-          <h2 className="mt-2 line-clamp-3 font-display text-xl/snug font-semibold text-stone-900 md:text-2xl/snug">{book.title || book.filename || 'Untitled book'}</h2>
-          <p className="truncate text-sm text-stone-500 md:text-base">{book.author}</p>
-          <div className="mt-auto pt-3 md:max-w-md">
+          <p className="self-start rounded-full bg-brand-100 px-[11px] py-1 text-[0.6875rem] font-bold tracking-[0.02em] text-brand-800">{book.history_only ? 'Reading history' : 'Continue reading'}</p>
+          <h2 className={`mt-2 line-clamp-3 font-display text-xl/[1.15] font-medium text-stone-900 md:text-2xl/[1.1] ${almostDone ? 'sm:pr-28' : ''}`}>{book.title || book.filename || 'Untitled book'}</h2>
+          <p className="mt-1 truncate text-[0.9375rem] text-stone-500">{book.author}</p>
+          <div className="mt-auto pt-3">
             <div className="mb-1.5 flex justify-between text-xs tabular-nums text-stone-500">
               <span className="font-semibold text-brand-600">{book.history_only ? 'Historical reading' : pct(book.percentage)}</span>
               <span>{ago(book.timestamp)}</span>
             </div>
-            {!book.history_only && <ProgressBar value={book.percentage} />}
+            {!book.history_only && (
+              <div className="h-2 bg-stone-100">
+                <div className="h-full bg-brand-500" style={{ width: `${Math.round(book.percentage * 100)}%` }} />
+              </div>
+            )}
           </div>
         </div>
       </div>
     </a>
+  )
+}
+
+// The empty slot after the books in progress: a dashed outline waiting for the next one.
+function NextBookSlot() {
+  return (
+    <div className="flex items-start gap-3.5 border-[1.5px] border-dashed border-stone-300 p-4 md:gap-5 md:px-5 md:py-[18px]">
+      <div aria-hidden="true" className="flex h-[118px] w-[78px] shrink-0 rotate-[3deg] items-center justify-center rounded-[3px] border-[1.5px] border-dashed border-stone-300 bg-[repeating-linear-gradient(135deg,transparent_0_8px,color-mix(in_srgb,var(--color-brand-500)_8%,transparent)_8px_9px)] text-brand-600 md:h-[172px] md:w-[114px]">
+        <Plus className="size-7" strokeWidth={1.5} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="inline-block rounded-full border border-dashed border-brand-300 px-2.5 py-1 text-xs font-medium text-brand-600">Your next favorite book</p>
+        <h2 className="mt-2 font-display text-xl/[1.15] font-medium text-stone-900 md:text-2xl/[1.1]">Room for one more?</h2>
+        <p className="mt-1 text-[0.9375rem] text-stone-500">Books you open on any synced device show up here.</p>
+      </div>
+    </div>
   )
 }
 
@@ -86,39 +134,101 @@ function RowRating({ session, book, onChange }) {
   )
 }
 
-function Row({ session, book, onChange }) {
+// Short date for a list row: "Oct 6", with the year when it isn't this one.
+function shortDate(unix) {
+  if (!unix) return null
+  const d = new Date(unix * 1000)
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+
+// One numbered line on the index card: Nº, a small cover, title and author, the date it landed here.
+function Row({ session, book, no, date, onChange }) {
   const rate = book.status === 'finished' || book.status === 'dnf'
   return (
     // The link covers the whole row; the stars sit above it so they stay tappable.
-    <div className="group relative flex items-center gap-3 py-3 active:bg-stone-100 md:flex-col md:items-stretch md:gap-2.5 md:py-0 md:active:bg-transparent">
-      <Cover session={session} book={book} small className="w-12 transition md:w-full md:group-hover:-translate-y-0.5 md:group-hover:shadow-md" />
+    <div className="group relative flex items-center gap-3.5 border-b border-dashed border-stone-200 py-3.5 md:py-2.5 last:border-b-0 active:bg-stone-100 md:active:bg-transparent">
+      <span className="w-9 shrink-0 font-mono text-xs text-stone-500">Nº {String(no).padStart(2, '0')}</span>
+      <Cover session={session} book={book} tiny className="w-7 transition md:group-hover:-translate-y-0.5 md:group-hover:shadow-md" />
       <div className="min-w-0 flex-1">
-        <a href={`#/book/${book.document}`} className="block truncate font-display md:text-sm text-[0.95rem] font-semibold text-stone-900 outline-none after:absolute after:inset-0 focus-visible:underline">{book.title || book.filename || 'Untitled book'}</a>
-        <p className="truncate text-xs text-stone-500">{book.author}</p>
-        {book.status === 'finished' ? null : book.history_only ? <p className="mt-2 text-xs text-stone-500">Historical reading</p> : <div className="mt-2 flex items-center gap-2">
+        <a href={`#/book/${book.document}`} className="line-clamp-2 font-display text-base/snug font-semibold md:line-clamp-1 text-stone-900 outline-none after:absolute after:inset-0 focus-visible:underline">{book.title || book.filename || 'Untitled book'}</a>
+        <p className="truncate text-xs text-stone-500 md:text-sm">{book.author}</p>
+        {book.status === 'finished' ? null : book.history_only ? <p className="mt-1.5 text-xs text-stone-500">Historical reading</p> : <div className="mt-1.5 flex items-center gap-2 md:max-w-xs">
           <ProgressBar value={book.percentage} className="flex-1" />
           <span className="w-9 text-right font-mono text-[0.7rem] text-stone-500">{pct(book.percentage)}</span>
         </div>}
       </div>
-      {rate && <RowRating session={session} book={book} onChange={onChange} />}
+      <div className="flex shrink-0 flex-col items-end gap-0.5 md:flex-row-reverse md:items-center md:gap-3">
+        {date && <span className="font-mono text-xs font-semibold text-brand-600">{date}</span>}
+        {rate && <RowRating session={session} book={book} onChange={onChange} />}
+      </div>
+      <ChevronRight aria-hidden="true" className="-ml-1.5 size-4 shrink-0 text-stone-400 transition md:group-hover:translate-x-0.5 md:group-hover:text-stone-600" />
     </div>
   )
 }
 
 // Newest first, by what each tab is about: finish date for Finished, when the
 // status was set for Paused / Did not finish, last sync for Reading.
-function sortForTab(list, tab, activity) {
+function tabDate(tab, activity) {
   const finishedAt = new Map((activity?.books ?? []).map((b) => [b.document, b.finished_at]))
-  const key =
-    tab === 'finished'
-      ? (b) => finishedAt.get(b.document) ?? b.status_at ?? b.timestamp ?? 0
-      : tab === 'reading'
-        ? (b) => b.timestamp ?? 0
-        : (b) => b.status_at ?? b.timestamp ?? 0
+  return tab === 'finished'
+    ? (b) => finishedAt.get(b.document) ?? b.status_at ?? b.timestamp ?? 0
+    : tab === 'reading'
+      ? (b) => b.timestamp ?? 0
+      : (b) => b.status_at ?? b.timestamp ?? 0
+}
+function sortForTab(list, tab, activity) {
+  const key = tabDate(tab, activity)
   return [...list].sort((a, b) => key(b) - key(a))
 }
 
-export default function Library({ session, books, summary, activity, tab: initialTab, onChange }) {
+const phone = () => matchMedia('(max-width: 767px)').matches
+
+// The stats slip clipped to the Library. A link to Stats; on phones a tap pulls the whole Stats page up in a sheet.
+function Glance({ session, books, summary, activity, stats, counts, finishedCount, read }) {
+  const [open, setOpen] = useState(false)
+  const [statsTab, setStatsTab] = useState('')
+  const openSheet = (e) => {
+    if (!stats || !phone()) return // desktop, or no Stats data passed: go to the Stats page
+    e.preventDefault()
+    setStatsTab('')
+    setOpen(true)
+  }
+  return (
+    <div className="mt-4 md:mt-0 md:shrink-0">
+      <a href="#/stats" onClick={openSheet} aria-haspopup={stats ? 'dialog' : undefined}
+        className="group relative block slip rounded-xl py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        <Paperclip className="absolute -top-4 right-3.5 z-10 h-12 w-5 rotate-[28deg] text-stone-400 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:rotate-[20deg]" />
+        <h2 className={`${SLIP_H2} mb-3 px-4 pt-1 md:hidden`}>at a glance</h2>
+        <div className="grid grid-cols-3 divide-x divide-stone-200 text-center md:flex md:divide-dashed md:divide-stone-300 md:text-left">
+          {(hasReadingTime(summary)
+            ? [
+                [readingStreak(summary, activity), 'day streak'],
+                [duration(summary.seconds).split(' ')[0], 'read'],
+                [finishedCount, 'finished'],
+              ]
+            : [
+                [counts.reading, 'reading'],
+                [read.reduce((n, b) => n + (b.pages_read ?? 0), 0).toLocaleString(), 'pages read'],
+                [finishedCount, 'finished'],
+              ]
+          ).map(([v, l], i) => (
+            <div key={l} className="md:px-6">
+              <p className={`font-display text-xl font-semibold md:text-3xl/9 ${i === 0 ? 'text-stone-900 md:text-brand-600' : 'text-stone-900'}`}>{v}</p>
+              <p className="text-xs text-stone-500">{l}</p>
+            </div>
+          ))}
+        </div>
+      </a>
+      {open && (
+        <Sheet full title="Your reading log" onClose={() => setOpen(false)}>
+          <Stats session={session} summary={summary} activity={activity} books={books} {...stats} tab={statsTab} onTab={setStatsTab} />
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+export default function Library({ session, books, summary, activity, stats, tab: initialTab, onChange }) {
   const includeCrossPaper = useIncludeCrossPaperInFinishedBooks(session)
   const [tab, setTabState] = useState(STATUS.some((s) => s.id === initialTab) ? initialTab : 'reading')
   // The Library nav link (#/) keeps this page mounted: follow the URL back to Reading.
@@ -139,6 +249,7 @@ export default function Library({ session, books, summary, activity, tab: initia
   useSwipeTabs(STATUS.map((s) => s.id), tab, setTab)
   const counts = Object.fromEntries(STATUS.map((s) => [s.id, books.filter((b) => b.status === s.id).length]))
   const finishedCount = countFinishedBooks(books, includeCrossPaper)
+  const dateOf = tabDate(tab, activity)
   const shown = sortForTab(books.filter((b) => b.status === tab), tab, activity)
   // First book that looks like another synced copy of itself.
   // Only when the books change, not on every render.
@@ -149,31 +260,19 @@ export default function Library({ session, books, summary, activity, tab: initia
   const read = (activity?.books ?? []).filter((b) => listed.has(b.document))
 
   return (
-    <div className="px-4 pt-6 pb-4 md:px-8 md:pt-6 lg:px-12">
-      <p className="mb-1 inline-block -rotate-1 pr-12 font-hand text-2xl/7 text-brand-600">{greeting()}</p>
-      <h1 className="pr-12 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">Your library</h1>
-
-      {(hasReadingTime(summary) || activity) && (
-        <div className="mt-4 grid grid-cols-3 divide-x divide-stone-200 rounded-xl bg-surface py-3 text-center ring-1 ring-stone-950/5">
-          {(hasReadingTime(summary)
-            ? [
-                [readingStreak(summary, activity), 'day streak'],
-                [duration(summary.seconds).split(' ')[0], 'read'],
-                [finishedCount, 'finished'],
-              ]
-            : [
-                [counts.reading, 'reading'],
-                [read.reduce((n, b) => n + (b.pages_read ?? 0), 0).toLocaleString(), 'pages read'],
-                [finishedCount, 'finished'],
-              ]
-          ).map(([v, l]) => (
-            <div key={l}>
-              <p className="font-display text-xl font-semibold text-stone-900">{v}</p>
-              <p className="text-xs text-stone-500">{l}</p>
-            </div>
-          ))}
+    <div className="relative isolate px-4 pt-6 pb-4 md:px-8 md:pt-6 lg:px-12">
+      <div aria-hidden="true" className="grid-field grid-bleed pointer-events-none absolute top-0 -z-10 h-72 text-brand-500/15 [mask-image:linear-gradient(to_bottom,black_25%,transparent_95%)]" />
+      {/* Desktop: title on the left, the stats slip clipped on at the right of the same row. */}
+      <div className="md:flex md:items-end md:justify-between md:gap-8">
+        <div className="min-w-0">
+          <p className="mb-1 inline-block -rotate-1 pr-12 font-hand text-xl/7 text-brand-600 md:-rotate-2 md:text-2xl/8">{greeting()}</p>
+          <h1 className="pr-12 font-display text-3xl font-semibold tracking-tight text-stone-900 md:pr-0 md:text-5xl">Your library</h1>
         </div>
-      )}
+
+        {(hasReadingTime(summary) || activity) && (
+          <Glance session={session} books={books} summary={summary} activity={activity} stats={stats} counts={counts} finishedCount={finishedCount} read={read} />
+        )}
+      </div>
 
       {dupe && (
         <a href={`#/book/${dupe.document}`} className="mt-4 flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800 active:bg-brand-100">
@@ -185,29 +284,33 @@ export default function Library({ session, books, summary, activity, tab: initia
         </a>
       )}
 
-      <div className="-mx-4 mt-5 md:mx-0 md:mt-8 md:px-0 flex gap-5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {STATUS.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setTab(s.id)}
-            aria-pressed={tab === s.id}
-            className={`flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 py-2 text-sm font-medium transition ${
-              tab === s.id ? 'border-brand-500 text-brand-700' : 'border-transparent text-stone-500'
-            }`}
-          >
-            {s.label} <span className="ml-0.5 text-xs tabular-nums">{counts[s.id]}</span>
-          </button>
-        ))}
+      {/* Folder tabs, as on Stats. */}
+      <div className={`mt-6 md:mt-[26px] ${FOLDER_ROW}`}>
+        <div className={`${FOLDERS} overflow-x-auto [scrollbar-width:none] max-md:auto-cols-max`}>
+          {STATUS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={tab === s.id} onClick={() => setTab(s.id)} className={`gap-1.5 ${folderTab(tab === s.id)}`}>
+              {s.label}{' '}
+              <span className="text-xs font-semibold tabular-nums text-stone-500 md:border md:border-current md:px-1.5 md:py-px md:text-[0.6875rem] md:font-bold md:leading-none">{counts[s.id]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {tab === 'reading' && shown.map((book) => <ReadingCard key={book.document} session={session} book={book} />)}
+      {tab === 'reading' && shown.length > 0 && (
+        <div className="mt-5 grid gap-7 md:gap-[18px] md:grid-cols-[repeat(auto-fill,minmax(420px,1fr))]">
+          {shown.map((book, i) => <ReadingCard key={book.document} session={session} book={book} index={i} />)}
+          <NextBookSlot />
+        </div>
+      )}
 
       <div className="mt-4">
         {tab !== 'reading' && shown.length > 0 && (
-          <div className="divide-y divide-stone-200 md:mt-8 md:grid md:grid-cols-4 md:gap-x-6 md:gap-y-8 md:divide-y-0 lg:grid-cols-5 xl:grid-cols-6">
-            {shown.map((b) => (
-              <Row key={b.document} session={session} book={b} onChange={onChange} />
-            ))}
+          <div className="relative mt-6 slip px-4 py-1.5 md:mt-8 md:px-6">
+            <div className="relative">
+              {shown.map((b, i) => (
+                <Row key={b.document} session={session} book={b} no={i + 1} date={shortDate(dateOf(b))} onChange={onChange} />
+              ))}
+            </div>
           </div>
         )}
         {shown.length === 0 && <LibraryEmpty tab={tab} hasBooks={books.length > 0} />}

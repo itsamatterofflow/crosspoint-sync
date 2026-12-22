@@ -353,7 +353,7 @@ export default function CrossPaper({ session, aside }) {
         {waiting.length > 0 ? (
           <ul aria-label="Waiting articles" className="mt-1 divide-y divide-stone-200">
             {(all ? waiting : waiting.slice(0, FEW)).map((a) => (
-              <li key={a.id} className="flex items-center gap-3 py-2.5">
+              <li key={a.id} className="flex items-center gap-3 py-3.5 md:py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-[0.95rem] text-stone-900">{a.title}</p>
                   <p className="truncate text-xs text-stone-500">{a.section}</p>
@@ -383,7 +383,7 @@ export default function CrossPaper({ session, aside }) {
         {data?.feeds.length > 0 && (
           <ul aria-label="Feeds" className="mt-1 divide-y divide-stone-200">
             {data.feeds.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 py-2.5">
+              <li key={f.id} className="flex items-center gap-3 py-3.5 md:py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-stone-900">{f.title}</p>
                   <p className="truncate text-xs text-stone-500">{bare(f.url)}</p>
@@ -416,7 +416,7 @@ export default function CrossPaper({ session, aside }) {
         ) : (
           <ul aria-label="Editions" className="mt-1 divide-y divide-stone-200">
             {editions.map(([date, articles]) => (
-              <li key={date} className="py-2">
+              <li key={date} className="py-3 md:py-2">
                 <details>
                   <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
                     <div className="min-w-0 flex-1">

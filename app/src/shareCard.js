@@ -23,8 +23,8 @@ const C = {
   brandRule: '#8fb9a6',
   tray: '#e8e6dd',
 }
-const NOTE_FONT = '500 46px Caveat'
-const NOTE_LH = 64
+const NOTE_FONT = '400 36px "Balsamiq Sans"'
+const NOTE_LH = 56
 
 async function loadImage(url, viaApp) {
   try {
@@ -105,7 +105,7 @@ export async function renderCard({ quote, title, author, chapter, coverUrl, sour
   // Fonts are split by script, so ask for the letters of everything drawn.
   const text = ['A passage worth keeping', quote, title, author, chapter, note, ...Object.values(source ?? {})].join(' ')
   await Promise.all(
-    ['italic 400 48px Lora', '600 48px Lora', '500 34px "Inter Variable"', '500 40px Caveat', '500 30px Caveat', '400 24px "Geist Mono"'].map((f) =>
+    ['italic 400 48px Lora', '600 48px Lora', '500 34px "Zalando Sans Variable"', '400 32px "Balsamiq Sans"', '400 24px "Balsamiq Sans"', '400 24px "Geist Mono"'].map((f) =>
       document.fonts.load(f, text)
     )
   )
@@ -145,7 +145,7 @@ export async function renderCard({ quote, title, author, chapter, coverUrl, sour
   ctx.save()
   ctx.translate(0, top)
   ctx.fillStyle = C.brand
-  ctx.font = '500 48px Caveat'
+  ctx.font = '400 38px "Balsamiq Sans"'
   ctx.save()
   ctx.translate(edge + 8, -56)
   ctx.rotate(-0.02)
@@ -238,7 +238,7 @@ export async function renderCard({ quote, title, author, chapter, coverUrl, sour
   let y = ty + titleLines.length * 56
   if (author && !source) {
     ctx.fillStyle = C.soft
-    ctx.font = '500 32px "Inter Variable"'
+    ctx.font = '500 32px "Zalando Sans Variable"'
     ctx.fillText(fitLine(ctx, author, tw), tx, y + 4)
     y += 50
   }
@@ -249,7 +249,7 @@ export async function renderCard({ quote, title, author, chapter, coverUrl, sour
   }
   if (source) {
     ctx.fillStyle = C.soft
-    ctx.font = '500 22px "Inter Variable"'
+    ctx.font = '500 22px "Zalando Sans Variable"'
     const titleCredit = wrap(ctx, source.title, tw)
     ctx.fillText(titleCredit[0] + (titleCredit.length > 1 ? '…' : ''), tx, y + 8)
     const origin = source.kind === 'kagi'
@@ -258,7 +258,7 @@ export async function renderCard({ quote, title, author, chapter, coverUrl, sour
   }
   // Maker's mark.
   ctx.fillStyle = C.faint
-  ctx.font = '500 26px "Inter Variable"'
+  ctx.font = '500 26px "Zalando Sans Variable"'
   ctx.textAlign = 'right'
   ctx.fillText('CrossPoint Sync', W - edge, H - 58)
   ctx.textAlign = 'left'
@@ -544,11 +544,11 @@ function paperCanvas() {
 // pages chart. `tiles` are [label, value] pairs (value already formatted).
 // Shared by the stats cards: paper background, "My reading" eyebrow, heading, headline numbers.
 async function statsBase(heading, tiles, cols = 2, tilesTop = 400, eyebrow = 'My reading') {
-  await Promise.all(['600 48px Lora', '500 34px "Inter Variable"', '500 40px Caveat', '400 24px "Geist Mono"'].map((f) => document.fonts.load(f)))
+  await Promise.all(['600 48px Lora', '500 34px "Zalando Sans Variable"', '400 32px "Balsamiq Sans"', '400 24px "Geist Mono"'].map((f) => document.fonts.load(f)))
   const { canvas, ctx } = paperCanvas()
 
   ctx.fillStyle = C.brand
-  ctx.font = '500 44px Caveat'
+  ctx.font = '400 34px "Balsamiq Sans"'
   ctx.save()
   ctx.translate(PAD, 150)
   ctx.rotate(-0.02)
@@ -567,7 +567,7 @@ async function statsBase(heading, tiles, cols = 2, tilesTop = 400, eyebrow = 'My
     ctx.font = '600 76px Lora'
     ctx.fillText(String(value), x, y)
     ctx.fillStyle = C.soft
-    ctx.font = '500 30px "Inter Variable"'
+    ctx.font = '500 30px "Zalando Sans Variable"'
     ctx.fillText(label, x, y + 48)
   })
   return { canvas, ctx, bottom: tilesTop + 48 + (Math.ceil(Math.min(tiles.length, 4) / cols) - 1) * 170 }
@@ -576,7 +576,7 @@ async function statsBase(heading, tiles, cols = 2, tilesTop = 400, eyebrow = 'My
 // "CrossPoint Sync" signature with the app logo, bottom right.
 function signature(ctx, logo) {
   ctx.fillStyle = C.faint
-  ctx.font = '500 26px "Inter Variable"'
+  ctx.font = '500 26px "Zalando Sans Variable"'
   ctx.textAlign = 'right'
   ctx.fillText('CrossPoint Sync', W - PAD, H - 58)
   ctx.textAlign = 'left'
@@ -757,7 +757,7 @@ function fit(ctx, text, width) {
 // Year in books card, centred like a poster: the year, its covers fanned out as on the page,
 // up to three numbers and the most-read author. `books` are up to five { title, cover_url }.
 export async function renderYearCard({ year, tiles, books, author }) {
-  await Promise.all(['400 48px Lora', '600 48px Lora', 'italic 400 48px Lora', '500 34px "Inter Variable"', '500 40px Caveat'].map((f) => document.fonts.load(f)))
+  await Promise.all(['400 48px Lora', '600 48px Lora', 'italic 400 48px Lora', '500 34px "Zalando Sans Variable"', '400 32px "Balsamiq Sans"'].map((f) => document.fonts.load(f)))
   const [logo, ...images] = await Promise.all([
     loadImage(`${import.meta.env.BASE_URL}logo.png`, false),
     ...books.map((b) => (b.cover_url ? loadImage(b.cover_url, isApp) : null)),
@@ -769,7 +769,7 @@ export async function renderYearCard({ year, tiles, books, author }) {
   ctx.font = '400 230px Lora'
   ctx.fillText(String(year), W / 2, 285)
   ctx.fillStyle = C.brand
-  ctx.font = '500 68px Caveat'
+  ctx.font = '400 54px "Balsamiq Sans"'
   ctx.save()
   ctx.translate(W / 2, 374)
   ctx.rotate(-0.02)
@@ -807,7 +807,7 @@ export async function renderYearCard({ year, tiles, books, author }) {
     ctx.font = '400 72px Lora'
     ctx.fillText(String(value), x, 1068)
     ctx.fillStyle = C.soft
-    ctx.font = '500 28px "Inter Variable"'
+    ctx.font = '500 28px "Zalando Sans Variable"'
     ctx.fillText(label, x, 1114)
   })
   if (author) {
@@ -824,7 +824,7 @@ export async function renderYearCard({ year, tiles, books, author }) {
 // `progress` is 0-1, `pages` e.g. "Page 128 of 304", `left` e.g. "3h 20m left",
 // `tiles` [label, value] pairs like the stats card's.
 export async function renderProgressCard({ title, author, series, coverUrl, progress, pages, left, tiles = [], moods = [], label = 'Currently reading', caption = 'of the way through' }) {
-  await Promise.all(['600 48px Lora', '500 34px "Inter Variable"', '500 40px Caveat', '400 24px "Geist Mono"'].map((f) => document.fonts.load(f)))
+  await Promise.all(['600 48px Lora', '500 34px "Zalando Sans Variable"', '400 32px "Balsamiq Sans"', '400 24px "Geist Mono"'].map((f) => document.fonts.load(f)))
   const [cover, logo] = await Promise.all([coverUrl ? loadImage(coverUrl, isApp) : null, loadImage(`${import.meta.env.BASE_URL}logo.png`, false)])
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -836,7 +836,7 @@ export async function renderProgressCard({ title, author, series, coverUrl, prog
   for (let i = 0; i < 9000; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5)
 
   ctx.fillStyle = C.brand
-  ctx.font = '500 44px Caveat'
+  ctx.font = '400 34px "Balsamiq Sans"'
   ctx.save()
   ctx.translate(PAD, 150)
   ctx.rotate(-0.02)
@@ -876,7 +876,7 @@ export async function renderProgressCard({ title, author, series, coverUrl, prog
   y += (lines.length - 1) * lh + 58
   if (author) {
     ctx.fillStyle = C.soft
-    ctx.font = '500 34px "Inter Variable"'
+    ctx.font = '500 34px "Zalando Sans Variable"'
     ctx.fillText(fit(ctx, author, tw), tx, y)
     y += 52
   }
@@ -908,7 +908,7 @@ export async function renderProgressCard({ title, author, series, coverUrl, prog
   ctx.font = '600 72px Lora'
   ctx.fillText('%', PAD + bigW + 8, py)
   ctx.fillStyle = C.soft
-  ctx.font = '500 34px "Inter Variable"'
+  ctx.font = '500 34px "Zalando Sans Variable"'
   ctx.textAlign = 'right'
   ctx.fillText(caption, W - PAD, py - 8)
   ctx.textAlign = 'left'
@@ -948,7 +948,7 @@ export async function renderProgressCard({ title, author, series, coverUrl, prog
       ctx.font = `600 ${shown.length > 3 ? 50 : 62}px Lora`
       ctx.fillText(fit(ctx, String(value), colW - 36), x, ty)
       ctx.fillStyle = C.soft
-      ctx.font = '500 26px "Inter Variable"'
+      ctx.font = '500 26px "Zalando Sans Variable"'
       ctx.fillText(fit(ctx, label, colW - 24), x, ty + 42)
     })
   }

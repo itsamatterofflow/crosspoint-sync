@@ -45,15 +45,14 @@ export function fontFaces(basePath: string): string {
   const face = (family: string, file: string, weight: string) =>
     `@font-face{font-family:"${family}";src:url(${basePath}/fonts/${file}) format("woff2");font-weight:${weight};font-style:normal;font-display:swap}`;
   return [
-    face('InterVariable', 'inter-latin-wght-normal.woff2', '100 900'),
+    face('Zalando Sans', 'zalando-sans-latin-wght-normal.woff2', '200 900'),
     face('Lora', 'lora-latin-400-normal.woff2', '400'),
     face('Lora', 'lora-latin-500-normal.woff2', '500'),
     face('Lora', 'lora-latin-600-normal.woff2', '600'),
     face('Lora', 'lora-latin-700-normal.woff2', '700'),
     face('Geist Mono', 'geist-mono-latin-400-normal.woff2', '400'),
     face('Geist Mono', 'geist-mono-latin-500-normal.woff2', '500'),
-    face('Caveat', 'caveat-latin-500-normal.woff2', '500'),
-    face('Caveat', 'caveat-latin-600-normal.woff2', '600'),
+    face('Balsamiq Sans', 'balsamiq-sans-latin-400-normal.woff2', '400'),
   ].join('');
 }
 
@@ -81,8 +80,7 @@ const STYLE = `
   html { -webkit-text-size-adjust:100%; }
   body {
     margin:0; background:var(--stone-50); color:var(--stone-900);
-    font-family:"InterVariable","Inter",ui-sans-serif,system-ui,sans-serif;
-    font-feature-settings:"cv02","cv03","cv04","cv11";
+    font-family:"Zalando Sans",ui-sans-serif,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
   }
   .display { font-family:"Lora",ui-serif,serif; }
@@ -174,7 +172,7 @@ const STYLE = `
     border-top:2px solid var(--stone-200); border-radius:2px;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent); }
-  .or span { font-family:"Caveat",cursive; font-weight:600; font-size:24px; color:var(--stone-500);
+  .or span { font-family:"Balsamiq Sans",sans-serif; font-weight:400; font-size:19px; color:var(--stone-500);
     transform:rotate(-6deg); line-height:1; }
   /* soft brand wash behind the hero */
   .hero { text-align:center; padding:24px 20px 8px; position:relative; border-radius:16px;
@@ -185,11 +183,11 @@ const STYLE = `
   .hero h1 .mark::after { content:""; position:absolute; left:-2%; right:-2%; bottom:-2px; height:12px;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 45 2, 80 11, 120 6 S 188 3, 198 7' stroke='%234a7a62' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") bottom/100% 100% no-repeat; }
   .hero .sub { max-width:34rem; margin-left:auto; margin-right:auto; font-size:17px; }
-  /* Caveat hand-lettered eyebrow + annotations */
-  .eyebrow-hand { font-family:"Caveat",cursive; font-weight:600; font-size:22px; color:var(--brand-600);
+  /* Balsamiq Sans hand-lettered eyebrow + annotations */
+  .eyebrow-hand { font-family:"Balsamiq Sans",sans-serif; font-weight:400; font-size:17px; color:var(--brand-600);
     display:inline-block; transform:rotate(-1.5deg); margin:0; }
-  .annotate { display:inline-flex; align-items:center; gap:6px; font-family:"Caveat",cursive;
-    font-weight:600; font-size:19px; color:var(--stone-500); transform:rotate(-2deg); }
+  .annotate { display:inline-flex; align-items:center; gap:6px; font-family:"Balsamiq Sans",sans-serif;
+    font-weight:400; font-size:15px; color:var(--stone-500); transform:rotate(-2deg); }
   .annotate svg { width:38px; height:22px; color:var(--stone-400); flex:0 0 auto; }
   .cta { display:flex; gap:10px; justify-content:center; align-items:center; margin-top:24px; flex-wrap:wrap; }
   .cta a { text-decoration:none; }
@@ -225,7 +223,7 @@ function shell(basePath: string, title: string, body: string, wide = false): str
 <title>${title} · CrossPoint Sync</title>
 ${metaTags(`${title} · CrossPoint Sync`)}
 <link rel="icon" type="image/png" href="${basePath}/favicon.png">
-<link rel="preload" href="${basePath}/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${basePath}/fonts/zalando-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>${fontFaces(basePath)}${STYLE}</style></head>
 <body>
 <header class="site"><div class="bar">
@@ -304,7 +302,7 @@ const LANDING = (basePath: string) => shell(basePath,
      <div class="svc"><div class="lead"><img class="svc-icon" src="${basePath}/icons/readest.png" alt="" width="34" height="34"><div><div class="name">Readest</div>
        <div class="desc">Keep your place in sync, both ways, with the Readest reading app. Clippings show up as highlights.</div></div></div>
        <span class="pill warn">beta</span></div>
-     <p style="font-family:'Caveat',cursive;font-weight:600;font-size:19px;color:var(--brand-600);margin:16px 0 0;transform:rotate(-1deg)">more on the way, and it's all open source</p>
+     <p style="font-family:'Balsamiq Sans',sans-serif;font-weight:400;font-size:15px;color:var(--brand-600);margin:16px 0 0;transform:rotate(-1deg)">more on the way, and it's all open source</p>
    </div>
 
    <div class="narrow">

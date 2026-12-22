@@ -180,10 +180,10 @@ export function publicProfileRoutes(db: DB, basePath: string): Hono<AppEnv> {
 <style>${fontFaces(basePath)}
 :root{color-scheme:light dark;--page:#fafaf9;--surface:#fff;--ink:#1c1917;--soft:#78716c;--line:#e7e5e4;--brand:#4a7a62}
 @media (prefers-color-scheme:dark){:root{--page:#121110;--surface:#1b1917;--ink:#f3f0ed;--soft:#a09993;--line:#2e2a27;--brand:#6fa287}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 InterVariable,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 "Zalando Sans",system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 16px}
 h1,h2{font-family:Lora,Georgia,serif;font-weight:600}h1{font-size:28px;margin:0 0 16px}h2{font-size:20px;margin:28px 0 12px}
-small{color:var(--soft);font:500 14px InterVariable,system-ui,sans-serif}
+small{color:var(--soft);font:500 14px "Zalando Sans",system-ui,sans-serif}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
 .tile b{display:block;font-size:22px}.tile span{color:var(--soft);font-size:13px}

@@ -401,7 +401,7 @@ export default function YearInBooks({ session, books, activity, summary, notice 
         {/* Polite: switching the year reads the new title once. */}
         <h1 aria-live="polite">
           <span className="block font-display text-[5.5rem] leading-[0.9] font-medium tracking-[-0.02em] text-stone-900">{year}</span>{' '}
-          <span className="mt-3 inline-block -rotate-1 font-hand text-3xl font-medium text-brand-600">Your year in books</span>
+          <span className="mt-3 inline-block -rotate-1 font-hand text-2xl text-brand-600">Your year in books</span>
         </h1>
         {ribbon.length > 3 && <Ribbon key={year} session={session} books={ribbon} />}
         {n ? (

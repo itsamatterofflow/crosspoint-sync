@@ -16,7 +16,7 @@ import { saveFile, savedMessage } from './shareCard.js'
 import { useNativeBack } from './tabbar.js'
 
 function ReaderSettingsLink() {
-  return <Card className="mt-3"><a href="#/send/settings" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800"><Monitor className="size-5 text-stone-500" /><span className="flex-1">Reader settings</span><ChevronRight className="size-4 text-stone-400" /></a></Card>
+  return <Card className="mt-3"><a href="#/send/settings" className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800"><Monitor className="size-5 text-stone-500" /><span className="flex-1">Reader settings</span><ChevronRight className="size-4 text-stone-400" /></a></Card>
 }
 
 // Appearance: follow the system, or force light or dark.
@@ -815,7 +815,7 @@ function Services({ session, sub }) {
 function UntitledBooks() {
   const [on, setOn] = useState(showUntitled)
   return (
-    <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+    <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
       <span className="flex-1">Show books without metadata</span>
       <Toggle
         checked={on}
@@ -836,7 +836,7 @@ function CrossPaperShown({ session }) {
   const [saving, setSaving] = useState(false)
   return (
     <>
-      <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="flex-1">Show CrossPaper{isApp ? ' in Browse' : ''}</span>
         <Toggle
           checked={on}
@@ -847,7 +847,7 @@ function CrossPaperShown({ session }) {
           }}
         />
       </label>
-      {on && <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      {on && <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="flex-1">Count CrossPaper editions as books</span>
         <Toggle checked={countFinished} label="Count CrossPaper editions as books" onChange={async (next) => {
           if (saving) return
@@ -891,7 +891,7 @@ function AutoPause({ session }) {
   }
   return (
     <Card className="mt-3 divide-y divide-stone-100">
-      <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="flex-1">Auto-pause idle books</span>
         {busy ? (
           <Loader2 className="size-5 animate-spin text-stone-400" />
@@ -900,7 +900,7 @@ function AutoPause({ session }) {
         )}
       </label>
       {data.days > 0 && (
-        <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+        <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
           <span className="flex-1">Days without progress</span>
           <input
             type="number"
@@ -950,7 +950,7 @@ function Profile({ session }) {
   const button = 'flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-stone-100 text-sm font-semibold text-stone-800 active:bg-stone-200'
   return (
     <Card className="mt-3 divide-y divide-stone-100">
-      <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="shrink-0">Display name</span>
         <input
           type="text"
@@ -966,7 +966,7 @@ function Profile({ session }) {
           className="h-9 min-w-0 flex-1 rounded-lg bg-stone-100 px-3 text-right text-sm text-stone-900 outline-none focus:ring-2 focus:ring-brand-300"
         />
       </label>
-      <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="flex-1">Public profile</span>
         {busy ? (
           <Loader2 className="size-5 animate-spin text-stone-400" />
@@ -1253,7 +1253,7 @@ export default function Settings({ session, theme, onSession, onLogout, onSignIn
   useEffect(() => { if (focusGoals) document.getElementById('reading-goals')?.scrollIntoView?.({ block: 'start' }) }, [focusGoals])
   if (!session) return <GuestSettings theme={theme} onSignIn={onSignIn} />
   const host = new URL(session.server).host
-  const section = 'mt-8 font-display text-xl font-semibold text-stone-900'
+  const section = 'mt-8 font-display text-[1.375rem] font-semibold text-stone-900'
   const sub = 'mt-5 text-xs font-semibold tracking-wide text-stone-500 uppercase'
   const note = 'mt-2 px-1 text-xs/5 text-stone-500'
   return (
@@ -1358,7 +1358,7 @@ function CrossPointOpds({ session }) {
   })
   return (
     <Card className="mt-3 divide-y divide-stone-100">
-      <label className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800">
+      <label className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800">
         <span className="flex-1">Enable CrossPoint OPDS</span>
         {busy && !v ? <Loader2 className="size-5 animate-spin text-stone-400" /> : <Toggle checked={data.enabled} label="Enable CrossPoint OPDS" onChange={turn} />}
       </label>
@@ -1392,7 +1392,7 @@ function CrossPointOpds({ session }) {
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setV({ url: '', username: '', password: '' })} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-brand-600 active:bg-stone-50">
+        <button type="button" onClick={() => setV({ url: '', username: '', password: '' })} className="flex w-full items-center gap-3 px-4 py-4 md:py-3 text-left text-sm font-medium text-brand-600 active:bg-stone-50">
           <Server className="size-5" strokeWidth={1.75} />
           Add a catalog
         </button>
@@ -1416,7 +1416,7 @@ function Fold({ title, children }) {
 
 function CatalogsLink() {
   return (
-    <a href="#/browse/manage" className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-stone-800 active:bg-stone-50">
+    <a href="#/browse/manage" className="flex items-center gap-3 px-4 py-4 md:py-3 text-sm font-medium text-stone-800 active:bg-stone-50">
       <Server className="size-5 text-stone-500" strokeWidth={1.75} />
       <span className="flex-1">Catalogs</span>
       <ChevronRight className="size-4 text-stone-400" />
@@ -1426,7 +1426,7 @@ function CatalogsLink() {
 
 // Skipped sign-in: only what works without an account.
 function GuestSettings({ theme, onSignIn }) {
-  const section = 'mt-8 font-display text-xl font-semibold text-stone-900'
+  const section = 'mt-8 font-display text-[1.375rem] font-semibold text-stone-900'
   return (
     <div className="settings-page max-w-2xl px-4 pt-2 pb-8 md:px-8 md:pt-6 lg:px-12">
       <h1 className="flex min-h-11 items-center font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">Settings</h1>

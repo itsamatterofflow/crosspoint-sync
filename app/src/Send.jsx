@@ -274,7 +274,7 @@ function Shelf({ prefs, ready }) {
         {books.map((b) => {
           const job = jobs[b.name] ?? {}
           return (
-            <div key={b.name} className="py-3">
+            <div key={b.name} className="py-4 md:py-3">
               <ConversionLog entries={job.logs}>
                 {(details) => (
                   <div className="flex items-center gap-3">
@@ -397,7 +397,7 @@ function ReaderFiles({ base, onFoldersChanged }) {
           files.map((f) => {
             const full = joinPath(path, f.name)
             return (
-              <div key={f.name} className="flex items-center gap-3 py-2">
+              <div key={f.name} className="flex items-center gap-3 py-3 md:py-2">
                 <button
                   disabled={locked || !f.isDirectory}
                   onClick={() => setPath(full)}
@@ -737,7 +737,7 @@ export default function Send({ tab = '', session = null }) {
                   {files.length > 0 && (
                     <div className="mt-2 divide-y divide-stone-200">
                       {files.map(({ id, file, state, error, sentAs, fetched, saved, progress, logs }) => (
-                        <div key={id} className="py-3">
+                        <div key={id} className="py-4 md:py-3">
                           <ConversionLog entries={logs}>
                             {(details) => (
                               <div className="flex items-center gap-3">

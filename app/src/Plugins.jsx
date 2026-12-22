@@ -141,7 +141,7 @@ export default function Plugins({ base }) {
                 const have = installed[p.name]
                 const update = have && have.version && have.version !== p.version
                 return (
-                  <div key={p.name} className="flex items-center gap-3 py-3">
+                  <div key={p.name} className="flex items-center gap-3 py-4 md:py-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-stone-900">{p.title}</p>
                       <p className="text-xs/5 text-stone-500">{job?.name === p.name ? job.label : p.description}</p>

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-vi.hoisted(() => { window.scrollTo = vi.fn(); window.matchMedia = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) })
+// One shared media query, so a test can switch to the phone layout.
+const media = vi.hoisted(() => {
+  const media = { matches: false, addEventListener() {}, removeEventListener() {} }
+  window.scrollTo = vi.fn()
+  window.matchMedia = () => media
+  return media
+})
 vi.mock('./api.js', () => ({ isApp: false, cached: { clippings: () => null }, api: { allClippings: vi.fn(), clippings: vi.fn(), connectors: vi.fn(), addMicroblogClipping: vi.fn(), microblogClippingPosts: vi.fn(), recreateMicroblogPost: vi.fn(), microblogDestinations: vi.fn(), saveClippingNote: vi.fn() } }))
 vi.mock('./tabbar.js', () => ({ useSheet() {}, useNativeBack() {}, useNativeButton() {} }))
 vi.mock('./ui.jsx', async (original) => ({ ...await original(), Cover: () => null }))
@@ -21,7 +27,7 @@ beforeEach(() => {
   api.microblogDestinations.mockResolvedValue({ items: [{ uid: 'https://first.micro.blog/', name: 'Previous' }, { uid: 'https://new.micro.blog/', name: 'New' }], selected: 'https://new.micro.blog/' })
   api.saveClippingNote.mockResolvedValue({ note: 'My thought', revision: 2 })
 })
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); media.matches = false })
 
 it('recovers a clipping list with no saved copy after a note save invalidates its read', async () => {
   vi.useFakeTimers()
@@ -127,7 +133,7 @@ it('edits and clears an existing note without losing text after a failed save', 
   api.saveClippingNote.mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue({ note: null, revision: 2 })
   render(<Clippings session={session} books={books} />)
   const pencil = (await screen.findAllByRole('button', { name: 'Edit note' }))[0]
-  expect(pencil.closest('div').textContent).toContain('Old note')
+  expect(pencil.closest('article').textContent).toContain('Old note')
   fireEvent.click(pencil)
   const input = screen.getByRole('textbox', { name: 'Your note' })
   expect(input.value).toBe('Old note')
@@ -444,4 +450,38 @@ it('deletes a saved note from the editor', async () => {
   fireEvent.click((await screen.findAllByRole('button', { name: 'Edit note' }))[0])
   fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(api.saveClippingNote).toHaveBeenCalledWith(session, 'book', 'one', null, 1))
+})
+
+const shelf = (n) => Array.from({ length: n }, (_, i) => ({ document: `b${i}`, title: `Book ${i}` }))
+const clipsFor = (list) => list.map((b, i) => ({ id: `c${i}`, document: b.document, text: `Passage ${i}`, created_at: i + 1 }))
+
+it('shows one book at a time on a phone, picked from tabs', async () => {
+  media.matches = true
+  const list = shelf(3)
+  api.connectors.mockResolvedValue({ connectors: [] })
+  api.allClippings.mockResolvedValue(clipsFor(list))
+  render(<Clippings session={session} books={list} />)
+  const tabs = await screen.findAllByRole('tab')
+  expect(tabs.map((t) => t.textContent)).toEqual(['Book 01', 'Book 11', 'Book 21'])
+  expect(tabs[0].getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('heading', { name: 'Book 0' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Book 1' })).toBeNull()
+  fireEvent.click(tabs[1])
+  expect(screen.getByRole('heading', { name: 'Book 1' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Book 0' })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: /Choose a book/ })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: 'Filter clippings by book' })).toBeNull()
+})
+
+it('adds a native book picker beside the phone tabs past six books', async () => {
+  media.matches = true
+  const list = shelf(7)
+  api.connectors.mockResolvedValue({ connectors: [] })
+  api.allClippings.mockResolvedValue(clipsFor(list))
+  render(<Clippings session={session} books={list} />)
+  expect(await screen.findAllByRole('tab')).toHaveLength(7)
+  const picker = screen.getByRole('combobox', { name: 'Choose a book (7 books)' })
+  fireEvent.change(picker, { target: { value: 'b6' } })
+  expect(screen.getByRole('tab', { name: 'Book 6, 1 clipping' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('heading', { name: 'Book 6' })).toBeTruthy()
 })

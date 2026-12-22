@@ -610,7 +610,7 @@ function MergePicker({ session, book, books, onDone, onClose }) {
       {shown.length === 0 && <p className="mt-4 text-center text-sm text-stone-500">No book matches.</p>}
       <Card className="mt-4 divide-y divide-stone-100">
         {shown.map((b) => (
-          <button key={b.document} onClick={() => setSelected({ book: b, stats })} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-stone-50">
+          <button key={b.document} onClick={() => setSelected({ book: b, stats })} className="flex w-full items-center gap-3 px-4 py-4 md:py-3 text-left active:bg-stone-50">
             <Cover session={session} book={b} small className="w-9" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-stone-900">{b.title || b.filename || 'Untitled book'}</p>
@@ -1064,7 +1064,7 @@ function Services({ session, book, onSync }) {
         <div className="py-2">
           <p className="px-4 pt-2 text-xs font-medium text-stone-500">Connected services</p>
           {data.map((m) => (
-            <div key={m.id} className="px-4 py-2">
+            <div key={m.id} className="px-4 py-3 md:py-2">
               <div className="flex items-center gap-3">
                 <img src={`${session.server}/icons/${m.id}.png`} alt="" className="size-7 shrink-0 rounded-md" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
                 <div className="min-w-0 flex-1">
@@ -1274,7 +1274,7 @@ export default function Book({ session, book, books, activity, back = { href: '#
         </div>
 
         <section>
-          <h2 className="mt-8 mb-3 font-display text-xl font-semibold text-stone-900 md:mt-6 md:text-2xl">Clippings</h2>
+          <h2 className="mt-8 mb-3 font-display text-[1.375rem] font-semibold text-stone-900 md:mt-6 md:text-2xl">Clippings</h2>
           <Clippings session={session} book={book} revision={revision} />
         </section>
       </div>

@@ -215,7 +215,7 @@ export default function ReaderFonts({ base, device }) {
         {results.length > 0 && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${results.map((f) => `family=${encodeURIComponent(f.family)}`).join('&')}&display=swap`} />}
         {catalog && !results.length && <p className="py-3 text-sm text-stone-500">No Google Fonts match “{query.trim()}”.</p>}
         {results.map((f) => (
-          <div key={f.id} className="flex items-center gap-3 py-2.5">
+          <div key={f.id} className="flex items-center gap-3 py-3.5 md:py-2.5">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-lg text-stone-900" style={{ fontFamily: `'${f.family}', serif` }}>
                 {f.family}
@@ -249,7 +249,7 @@ export default function ReaderFonts({ base, device }) {
         {prebuilt?.families
           .filter((f) => !q || `${f.name} ${f.description}`.toLowerCase().includes(q))
           .map((f) => (
-            <div key={f.name} className="flex items-center gap-3 py-2.5">
+            <div key={f.name} className="flex items-center gap-3 py-3.5 md:py-2.5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-stone-900">{f.name}</span>
                 <span className="block text-xs/5 text-stone-500">{status(f.name, `${f.description} · ${mb(f.files)}`)}</span>
@@ -270,7 +270,7 @@ export default function ReaderFonts({ base, device }) {
           <h3 className="mt-10 font-display text-xl text-stone-900">On this phone</h3>
           <div className="mt-1 divide-y divide-stone-200 border-b border-stone-200">
             {saved.map((f) => (
-              <div key={f.family} className="flex items-center gap-3 py-2.5">
+              <div key={f.family} className="flex items-center gap-3 py-3.5 md:py-2.5">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-stone-900">{f.family}</span>
                   <span className="block text-xs text-stone-500">{status(f.family, `${isPrebuilt(f) ? `.cpfont · ${f.files.length} sizes` : `TrueType · ${f.files.length} style${f.files.length === 1 ? '' : 's'}`}${onReader.has(f.family) ? ' · on your reader' : ''}`)}</span>
@@ -312,7 +312,7 @@ export default function ReaderFonts({ base, device }) {
           <EmptyState compact icon={Type} title="No extra fonts yet" />
         ) : (
           installed.map((f) => (
-            <div key={f.name} className="flex items-center gap-3 py-2.5">
+            <div key={f.name} className="flex items-center gap-3 py-3.5 md:py-2.5">
               <Type className="size-5 shrink-0 text-stone-400" strokeWidth={1.75} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-stone-900">{f.name}</span>

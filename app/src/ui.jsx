@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BookOpen, CircleAlert, CircleCheck, CircleX, Copy, Pause, Share, Share2, X } from 'lucide-react'
 import { api, isApp } from './api.js'
 import { coverBlob } from './coverCache.js'
@@ -22,7 +23,9 @@ function usePinnedPage() {
   }, [])
 }
 
-export function Sheet({ title, onClose, children }) {
+// full: a page-height sheet on phones (a whole page pulled up over the current one), with its own
+// top bar to drag down or close; the title is for screen readers, the page brings its own heading.
+export function Sheet({ title, onClose, children, full = false }) {
   usePinnedPage()
   useSheet()
   const dialogRef = useRef(null)
@@ -83,19 +86,49 @@ export function Sheet({ title, onClose, children }) {
       if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true })
     }
   }, [])
-  return (
+  // Drag the full sheet's top bar down to close it.
+  const [drag, setDrag] = useState(0)
+  const dragStart = useRef(null)
+  const dragHandlers = full && {
+    onTouchStart: (e) => { dragStart.current = e.touches[0].clientY },
+    onTouchMove: (e) => { if (dragStart.current != null) setDrag(Math.max(0, e.touches[0].clientY - dragStart.current)) },
+    onTouchEnd: () => {
+      dragStart.current = null
+      if (drag > 110) onClose()
+      else setDrag(0)
+    },
+    onTouchCancel: () => { dragStart.current = null; setDrag(0) },
+  }
+  // A full sheet covers the page's own top buttons and tab bar, so it sits outside the page's stacking.
+  const wrap = (sheet) => (full ? createPortal(sheet, document.body) : sheet)
+  return wrap(
     <div className="sheet-layer fixed inset-0 z-40 flex items-end justify-center md:items-center" style={visible ?? undefined}>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{
           ...(visible && { maxHeight: 'calc(100% - env(safe-area-inset-top) - 0.75rem)' }),
           // Over the keyboard the last row sits close to its bar; the home-indicator inset is hidden anyway.
           ...(keyboard && { paddingBottom: '0.25rem' }),
-        }} className="relative max-h-[88dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] bg-stone-50 [clip-path:inset(0_round_28px_28px_0_0)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:max-w-lg md:rounded-[28px] md:[clip-path:inset(0_round_28px)] md:p-6">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-stone-300 md:hidden" />
-        <button onClick={onClose} className="absolute top-3 right-3 grid size-10 place-items-center rounded-full text-stone-500 active:bg-stone-200" aria-label="Close">
-          <X className="size-5" />
-        </button>
-        <h2 className="pr-10 font-display text-xl font-semibold text-stone-900">{title}</h2>
+          ...(drag && { transform: `translateY(${drag}px)` }),
+        }} className={full
+          ? `relative h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] w-full overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-stone-50 [clip-path:inset(0_round_28px_28px_0_0)] pb-[env(safe-area-inset-bottom)] md:h-[90dvh] md:max-w-5xl md:rounded-[28px] md:[clip-path:inset(0_round_28px)] ${drag ? '' : 'motion-safe:transition-transform'}`
+          : 'relative max-h-[88dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] bg-stone-50 [clip-path:inset(0_round_28px_28px_0_0)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:max-w-lg md:rounded-[28px] md:[clip-path:inset(0_round_28px)] md:p-6'}>
+        {full ? (
+          <div {...dragHandlers} className="sticky top-0 z-20 flex h-12 touch-none items-start justify-center bg-stone-50/95 pt-2.5 backdrop-blur-sm">
+            <div className="h-1.5 w-10 rounded-full bg-stone-300" />
+            <h2 className="sr-only">{title}</h2>
+            <button onClick={onClose} className="absolute top-1 right-3 grid size-10 place-items-center rounded-full text-stone-500 active:bg-stone-200" aria-label="Close">
+              <X className="size-5" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-stone-300 md:hidden" />
+            <button onClick={onClose} className="absolute top-3 right-3 grid size-10 place-items-center rounded-full text-stone-500 active:bg-stone-200" aria-label="Close">
+              <X className="size-5" />
+            </button>
+            <h2 className="pr-10 font-display text-xl font-semibold text-stone-900">{title}</h2>
+          </>
+        )}
         {children}
       </div>
     </div>
@@ -208,7 +241,7 @@ export const STATUS = [
 // Handwritten margin-note eyebrow, shared across screens.
 export function Eyebrow({ children, className = '' }) {
   return (
-    <p className={`inline-block -rotate-1 font-hand text-xl/6 font-medium text-brand-600 ${className}`}>
+    <p className={`inline-block -rotate-1 font-hand text-lg/6 text-brand-600 ${className}`}>
       {children}
     </p>
   )
@@ -222,6 +255,28 @@ export function Card({ className = '', children, ...props }) {
     <div {...props} className={`rounded-xl bg-surface ring-1 ring-stone-950/5 ${className}`}>
       {children}
     </div>
+  )
+}
+
+// A paper slip: square-cornered card stock with a soft drop, as on Stats.
+// paper: its background and ring colors.
+export function Slip({ paper = 'bg-surface ring-stone-950/10', className = '', children, ...props }) {
+  return (
+    <div {...props} className={`relative rounded-[2px] p-4 shadow-[0_2px_6px_rgb(40_30_10/0.08)] ring-1 md:px-5 md:py-[18px] ${paper} ${className}`}>
+      {children}
+    </div>
+  )
+}
+// Small labels and headings on slips.
+export const SLIP_TAG = 'text-[0.6875rem] font-bold tracking-[0.02em] text-stone-600'
+export const SLIP_H2 = 'text-xl/none font-bold tracking-[0.02em] text-stone-900 md:text-[1.375rem]/none'
+
+// A paperclip, drawn as one bent wire.
+export function Paperclip({ className = '' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 50" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M7 14 V38 a3 3 0 0 0 6 0 V8 a5 5 0 0 0 -10 0 V40 a7 7 0 0 0 14 0 V14" />
+    </svg>
   )
 }
 
@@ -276,7 +331,7 @@ export function Cover({ session, book, small = false, tiny = false, className = 
   }
   return (
     <div ref={ref} className={`${frame} flex flex-col justify-between bg-cover ${tiny ? 'p-1' : small ? 'p-1 md:p-2.5' : 'p-2.5'}`}>
-      <div className="paper-grain absolute inset-0 opacity-[0.06]" />
+      <div className="paper-grain absolute inset-0 opacity-[0.12]" />
       <p className={`relative line-clamp-5 font-display font-semibold break-words hyphens-auto text-stone-800 ${tiny ? 'text-[0.45rem]/tight' : small ? 'text-[0.45rem]/tight md:text-sm/tight' : 'text-sm/tight'}`}>
         {book.title || book.filename || 'Untitled'}
       </p>
@@ -593,7 +648,7 @@ export function EmptyState({ icon: Icon, note, title, children, action, compact 
   }
   return (
     <div className="relative overflow-hidden rounded-xl bg-surface px-6 py-10 text-center ring-1 ring-stone-950/5">
-      <div className="dot-field pointer-events-none absolute inset-0 text-stone-950/[0.06]" />
+      <div className="grid-field pointer-events-none absolute inset-0 text-stone-950/[0.06]" />
       <div className="relative">
         <div className="relative mx-auto h-24 w-36" aria-hidden="true">
           <span className="absolute bottom-0 left-4 h-20 w-7 -rotate-6 rounded-t-md bg-brand-200" />
@@ -659,7 +714,8 @@ export function Toggle({ id, checked, onChange, label, disabled }) {
 // Swipe left or right anywhere on the page to move to the next or previous tab.
 // Left alone: anything that scrolls sideways or is dragged itself (sliders, the
 // wallpaper canvas, [data-no-swipe]), open sheets, and the screen's left edge (iOS back).
-export function useSwipeTabs(ids, current, go) {
+// inDialog: tabs inside a sheet, which swipe only within the topmost sheet.
+export function useSwipeTabs(ids, current, go, { inDialog = false } = {}) {
   const latest = useRef()
   latest.current = { ids, current, go }
   useEffect(() => {
@@ -673,7 +729,9 @@ export function useSwipeTabs(ids, current, go) {
     }
     const down = (e) => {
       const t = e.touches[0]
-      start = e.touches.length === 1 && t.clientX > 24 && !document.querySelector('[role="dialog"]') && !owned(e.target) ? { x: t.clientX, y: t.clientY } : null
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      const allowed = inDialog ? dialogs.length > 0 && dialogs[dialogs.length - 1].contains(e.target) : dialogs.length === 0
+      start = e.touches.length === 1 && t.clientX > 24 && allowed && !owned(e.target) ? { x: t.clientX, y: t.clientY } : null
     }
     const up = (e) => {
       if (!start) return
@@ -697,9 +755,39 @@ export function useSwipeTabs(ids, current, go) {
   }, [])
 }
 
+// Folder tabs: a segmented control on phones, file-folder tabs on a ruled line from md up.
+// Wrap them in FOLDER_ROW (the ruled line), with anything that sits at the row's end.
+export const FOLDER_ROW = 'flex items-end gap-2 md:border-b md:border-stone-200'
+export const FOLDERS = 'grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-0.5 rounded-[10px] bg-stone-200/60 p-[3px] md:flex md:flex-none md:items-end md:gap-1 md:rounded-none md:bg-transparent md:p-0'
+// ground: the selected tab's paper, from md up, so it merges with the page or card under it.
+export const folderTab = (selected, ground = 'md:bg-stone-50 md:border-b-stone-50') =>
+  `flex min-h-9 items-center justify-center rounded-lg px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:-mb-px md:rounded-b-none md:rounded-t-lg md:border md:border-stone-200 md:px-[18px] md:text-xs md:font-bold md:tracking-[0.02em] ${
+    selected ? `bg-raised text-stone-900 shadow-sm md:min-h-11 md:text-brand-600 md:shadow-none ${ground}` : 'text-stone-600 md:min-h-[38px] md:bg-stone-100 md:hover:text-stone-900'
+  }`
+
 // Tabs kept in the URL (#/<route>, #/<route>/<id>) so back returns to the same tab.
-export function Tabs({ route, tabs, tab, className = 'mt-5' }) {
-  useSwipeTabs(tabs.map(([id]) => id), tab, (id) => (location.hash = id ? `#/${route}/${id}` : `#/${route}`))
+// folder: the folder look; children sit at the end of its row.
+// onSelect: tabs kept in the caller's state instead (a page shown in a sheet), as buttons.
+export function Tabs({ route, tabs, tab, className = 'mt-5', folder = false, onSelect, children }) {
+  useSwipeTabs(tabs.map(([id]) => id), tab, onSelect ?? ((id) => (location.hash = id ? `#/${route}/${id}` : `#/${route}`)), { inDialog: !!onSelect })
+  if (folder) {
+    return (
+      <div className={`${className} ${FOLDER_ROW}`}>
+        <nav className={FOLDERS}>
+          {tabs.map(([id, label]) => onSelect ? (
+            <button key={id} type="button" onClick={() => onSelect(id)} aria-current={tab === id ? 'page' : undefined} className={folderTab(tab === id)}>
+              {label}
+            </button>
+          ) : (
+            <a key={id} href={id ? `#/${route}/${id}` : `#/${route}`} aria-current={tab === id ? 'page' : undefined} className={folderTab(tab === id)}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        {children}
+      </div>
+    )
+  }
   return (
     <nav className={`${className} flex gap-6 overflow-x-auto border-b border-stone-200`}>
       {tabs.map(([id, label]) => (

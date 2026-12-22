@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
-import { ChevronsUpDown, Copy, FileDown, MessageSquareQuote, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Bookmark, Calendar, ChevronsUpDown, Copy, FileDown, MessageSquareQuote, Pencil, Search } from 'lucide-react'
 import { api, cached, isApp } from './api.js'
 import { saveFile } from './shareCard.js'
 import { crossPaperCredit } from './crossPaperAttribution.js'
 import { ClipMenu, ClipShare, DeleteClip, hold, textWidth } from './Book.jsx'
-import ClippingNoteEditor, { AddNote, SavedNote } from './ClippingNoteEditor.jsx'
-import { ActionSheet, Cover, EmptyState, ErrorNote, ShareIcon, Spinner, useLoad } from './ui.jsx'
+import ClippingNoteEditor from './ClippingNoteEditor.jsx'
+import { ActionSheet, Cover, EmptyState, ErrorNote, ShareIcon, Spinner, useLoad, useSwipeTabs } from './ui.jsx'
 
 const date = (unix) => unix && new Date(unix * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
@@ -29,50 +29,197 @@ function markdown(groups) {
 
 const bookName = (book) => book.title || book.filename || 'Untitled book'
 
+// Phones show one book at a time, picked from tabs (below Tailwind's md breakpoint).
+const phoneQuery = window.matchMedia('(max-width: 767px)')
+function usePhone() {
+  const [phone, setPhone] = useState(phoneQuery.matches)
+  useEffect(() => {
+    const on = () => setPhone(phoneQuery.matches)
+    phoneQuery.addEventListener('change', on)
+    return () => phoneQuery.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
+// Past this many books the tabs scroll, and a picker jumps to any of them.
+const TAB_LIMIT = 6
+
+// Book tabs for phones: every book with clippings, scrolling sideways, with the native picker after six.
+function BookTabs({ books, counts, current, onSelect }) {
+  const strip = useRef(null)
+  useEffect(() => {
+    const tab = strip.current?.querySelector('[aria-selected="true"]')
+    tab?.scrollIntoView?.({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' })
+  }, [current])
+  return (
+    <div className="mt-4 flex items-end gap-1 border-b border-stone-200">
+      <div ref={strip} role="tablist" aria-label="Books" className={`-ml-4 flex min-w-0 flex-1 gap-5 overflow-x-auto pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${counts.size > TAB_LIMIT ? 'pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]' : '-mr-4 pr-4'}`}>
+        {[...counts].map(([doc, n]) => {
+          const selected = doc === current
+          return (
+            <button
+              key={doc}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-label={`${bookName(books.get(doc))}, ${n} ${n === 1 ? 'clipping' : 'clippings'}`}
+              onClick={() => onSelect(doc)}
+              className={`-mb-px flex min-h-11 max-w-[11rem] shrink-0 items-center gap-1.5 border-b-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 ${selected ? 'border-brand-500 text-stone-900' : 'border-transparent text-stone-500'}`}
+            >
+              <span className="truncate">{bookName(books.get(doc))}</span>
+              <span className="shrink-0 text-xs font-medium text-stone-500">{n}</span>
+            </button>
+          )
+        })}
+      </div>
+      {counts.size > TAB_LIMIT && (
+        <div className="relative -mr-2 mb-px grid size-11 shrink-0 place-items-center rounded-full text-stone-600 focus-within:ring-2 focus-within:ring-brand-500/60">
+          <ChevronsUpDown aria-hidden="true" className="size-5" strokeWidth={1.75} />
+          {/* The native picker, invisible on top of the icon. */}
+          <select aria-label={`Choose a book (${counts.size} books)`} value={current} onChange={(e) => onSelect(e.target.value)} className="absolute inset-0 w-full cursor-pointer text-base opacity-0">
+            {[...counts].map(([doc, n]) => (
+              <option key={doc} value={doc}>{bookName(books.get(doc))} ({n})</option>
+            ))}
+          </select>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Long titles get smaller on a phone, as on the book page.
 function headingSize(title) {
   const width = textWidth(title)
-  return `${width > 60 ? 'text-base/tight' : width > 32 ? 'text-lg/tight' : 'text-xl/tight'} md:text-xl/tight`
+  return `${width > 60 ? 'text-base/tight' : width > 32 ? 'text-lg/tight' : 'text-xl/tight'} md:text-[1.625rem]/[1.15]`
 }
 
-function Clip({ session, clip, book, onShare, onDelete, onSaved, showBook, onMicroblog, sending }) {
+// A note this long reads better under the quote than squeezed into the margin.
+const SHORT_NOTE = 90
+const stop = (event) => event.stopPropagation()
+
+// Steady widths for the greeked page lines around a clipping, picked from its id.
+function greekWidths(id) {
+  let h = 2166136261
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0
+  const pick = (n) => ((h >>> (n * 7)) % 100) / 100
+  return [70 + pick(0) * 28, 80 + pick(1) * 18, 35 + pick(2) * 40].map((w) => `${Math.round(w)}%`)
+}
+
+function Arrow({ big, dashed }) {
+  return big ? (
+    <svg aria-hidden="true" width="40" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className="shrink-0 text-brand-700"><path d="M38 4C26 4 14 8 4 18M4 18l2-7M4 18l7-1" /></svg>
+  ) : (
+    <svg aria-hidden="true" width="30" height="18" viewBox="0 0 30 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray={dashed ? '3 3' : undefined} className={`shrink-0 ${dashed ? 'text-stone-300' : 'text-brand-700'}`}><path d="M28 3C20 3 11 6 3 14M3 14l1.5-5.5M3 14l5.5-.8" /></svg>
+  )
+}
+
+const tagButton = 'tag-card inline-flex min-h-11 items-center gap-1.5 px-2.5 pt-3.5 pb-1.5 text-xs font-bold text-brand-700 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
+// Desktop shows the hanging tags on hover or focus; touch screens always show them.
+const reveal = '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 motion-safe:transition-opacity'
+
+// A clipping as a torn-out leaf: the quote highlighted among greeked lines, the
+// note handwritten in the margin, and Share / note tags hanging off the edge.
+function Clip({ session, clip, book, onShare, onDelete, onSaved, daily, tilt = 0, onMicroblog, sending }) {
   const [editing, setEditing] = useState(null)
+  const close = () => setEditing((current) => current === editing ? null : current)
+  const note = clip.note
+  const long = note && note.length > SHORT_NOTE
+  const [w1, w2, w3] = greekWidths(clip.id)
+  const credit = clip.source ? crossPaperCredit(clip.source) : clip.chapter
   return (
-    <article className="group relative flex flex-col rounded-xl bg-surface shadow-sm ring-1 ring-stone-950/10 pointer-coarse:select-none [-webkit-touch-callout:none]" {...hold(() => onDelete(clip))}>
-      <div className="p-5">
-      <div className="-mt-3 -mr-3 flex items-center justify-between gap-2 text-left">
-        <p className="min-w-0 py-3 text-xs text-pretty text-stone-500">{[clip.source ? crossPaperCredit(clip.source) : clip.chapter, date(clip.created_at)].filter(Boolean).join(' · ')}</p>
-        <div className="flex shrink-0 items-center">
-          <ClipMenu onDelete={() => onDelete(clip)} />
-          {!editing && !clip.note && <AddNote onClick={() => setEditing({})} />}
-          <button onClick={() => onShare(clip)} aria-label="Share" title="Share" className="grid size-11 place-items-center rounded-full text-brand-600 active:bg-stone-100">
-            <ShareIcon className="size-4.5" />
-          </button>
+    <article
+      aria-label={daily ? 'Clipping of the day' : undefined}
+      style={tilt ? { transform: `rotate(${tilt}deg)` } : undefined}
+      className={`group relative grid border border-stone-300 bg-surface shadow-[0_2px_6px_rgb(40_30_10/0.08)] pointer-coarse:select-none [-webkit-touch-callout:none] ${long ? 'grid-cols-1' : daily ? 'grid-cols-[minmax(0,1fr)_96px] md:grid-cols-[minmax(0,1fr)_170px]' : 'grid-cols-[minmax(0,1fr)_96px] md:grid-cols-[minmax(0,1fr)_132px]'} ${daily ? 'mb-5 -rotate-[0.3deg] md:mt-10 md:mb-0' : 'mt-5 mb-2 md:mt-[34px] md:mb-0'}`}
+      {...hold(() => onDelete(clip))}
+    >
+      {daily && (
+        <div className="absolute right-2.5 -bottom-[22px] z-10 md:-top-2 md:right-auto md:bottom-auto md:left-[calc(100%-85px)] md:-translate-x-1/2">
+          <p className="tag-card rotate-[4deg] px-4.5 pt-3.5 pb-2 text-sm font-bold whitespace-nowrap text-brand-700 max-md:before:hidden md:px-4">
+            <span aria-hidden="true" className="tape-scallop absolute -top-2 left-1/2 -ml-7 h-4 w-14 -rotate-[4deg] md:hidden" />
+            Clipping of the day
+          </p>
         </div>
+      )}
+      <div className={`absolute z-10 flex items-start gap-2 ${reveal} ${daily ? 'left-3 -bottom-[22px] md:-top-2 md:right-[196px] md:bottom-auto md:left-auto' : 'right-3 -bottom-3 md:-top-2 md:right-[22px] md:bottom-auto'}`}>
+        <button type="button" onPointerDown={stop} onClick={() => onShare(clip)} className={`${tagButton} -rotate-3`}>
+          <ShareIcon className="size-3.5" />Share
+        </button>
+        {!editing && (
+          <button type="button" onPointerDown={stop} onClick={() => setEditing({})} className={`${tagButton} ${daily ? 'rotate-[5deg]' : 'rotate-[4deg]'}`}>
+            <Pencil aria-hidden="true" className="size-3.5" strokeWidth={1.75} />{note ? 'Edit note' : 'Add a note'}
+          </button>
+        )}
       </div>
-      <blockquote className={`font-display text-lg/relaxed text-stone-800 ${showBook ? 'md:px-3 md:text-xl/relaxed' : ''}`}>{clip.text}</blockquote>
-      {showBook && (
-        <a href={`#/book/${book.document}`} className="mt-6 flex items-center gap-3 pr-5 text-left md:justify-center md:pr-0">
-          <Cover session={session} book={book} small className="w-8" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-stone-900">{bookName(book)}</p>
-            <p className="truncate text-xs text-stone-500">{book.author}</p>
+
+      {daily && (
+        <a href={`#/book/${book.document}`} className="col-span-full flex items-center gap-2.5 border-b border-stone-100 bg-stone-50 px-4 py-3.5 text-left md:px-[30px] md:py-4">
+          <Cover session={session} book={book} small className="w-[22px] shrink-0" />
+          <div className="min-w-0 font-serif">
+            <p className="text-[15px] font-medium text-stone-900">{bookName(book)}</p>
+            {book.author && <p className="truncate text-[13px] text-stone-500">{book.author}</p>}
           </div>
         </a>
       )}
-      {onMicroblog && (
-        <button type="button" disabled={sending} onClick={() => onMicroblog(clip)} className="mt-1 -mb-3 -ml-2 min-h-11 rounded-full px-2 text-sm font-medium text-brand-600 disabled:opacity-50">
-          Add clipping to Micro.blog
-        </button>
+
+      <div className={`min-w-0 text-left ${daily ? 'px-4 pt-3.5 pb-4 md:px-[30px] md:pt-[22px] md:pb-[30px]' : 'px-3.5 pt-4 pb-[18px] md:px-5 md:pt-[18px] md:pb-5'}`}>
+        <div className={`flex items-center justify-between gap-2 pb-1.5 font-serif text-stone-500 ${daily ? 'mb-3.5 text-[13px]' : 'mb-2 text-xs'}`}>
+          {credit ? <span className="flex min-w-0 items-center gap-1.5"><Bookmark aria-hidden="true" className="size-3 shrink-0" strokeWidth={1.75} /><span className="min-w-0 text-pretty">{credit}</span></span> : <span />}
+          <span className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            {clip.created_at && <><Calendar aria-hidden="true" className="size-3" strokeWidth={1.75} />{date(clip.created_at)}</>}
+            <span className="-my-2 font-sans"><ClipMenu onDelete={() => onDelete(clip)} /></span>
+          </span>
+        </div>
+        <div aria-hidden="true" className="greek" style={{ width: daily ? '96%' : w1 }} />
+        {daily && <div aria-hidden="true" className="greek w-[88%]" />}
+        <blockquote className={`font-serif text-stone-900 ${daily ? 'my-3.5 text-[26px]/[1.3] font-medium md:text-[34px]/[1.3]' : 'my-2 text-base/[1.55]'}`}>
+          <span className="highlight">{clip.text}</span>
+        </blockquote>
+        <div aria-hidden="true" className="greek" style={{ width: daily ? '92%' : w2 }} />
+        <div aria-hidden="true" className="greek" style={{ width: daily ? '61%' : w3 }} />
+        {onMicroblog && (
+          <button type="button" disabled={sending} onPointerDown={stop} onClick={() => onMicroblog(clip)} className="mt-2 -mb-3 -ml-2 min-h-11 rounded-full px-2 font-sans text-sm font-medium text-brand-600 disabled:opacity-50">
+            Add clipping to Micro.blog
+          </button>
+        )}
+      </div>
+
+      {!long && (
+        <div className={`flex flex-col gap-1 border-l border-stone-100 ${daily ? 'items-center px-2 pt-5 pb-4 text-center md:px-4 md:pt-11 md:pb-5' : 'px-2 pt-[18px] pb-3.5 md:px-3 md:pt-11'}`}>
+          {note ? (
+            <>
+              <Arrow big={daily} />
+              <p className={`block font-hand break-words whitespace-pre-wrap text-brand-700 ${daily ? '-rotate-4 text-[19px]/[1.2] md:text-2xl/[1.2]' : '-rotate-3 text-[15px]/[1.25]'}`}>{note}</p>
+            </>
+          ) : (
+            <>
+              <Arrow dashed />
+              {/* A bigger target for the Add a note tag; the tag is the one in the tab order. */}
+              {!editing && (
+                <button type="button" aria-hidden="true" tabIndex={-1} onPointerDown={stop} onClick={() => setEditing({})} className="note-slip flex min-h-[84px] w-full -rotate-2 flex-col items-start gap-1.5 px-2.5 py-2 text-left font-hand text-sm/tight text-stone-500 hover:rotate-0 hover:text-brand-700 motion-safe:transition-transform">
+                  <Pencil className="size-4" strokeWidth={1.5} />Your thoughts here…
+                </button>
+              )}
+            </>
+          )}
+        </div>
       )}
-      </div>
-      <div className="mt-auto text-left">
-        {editing ? <ClippingNoteEditor session={session} clip={clip} onClose={() => setEditing((current) => current === editing ? null : current)} onDone={(saved) => {
-        onSaved(clip, saved)
-        setEditing((current) => current === editing ? null : current)
-      }} />
-          : clip.note && <SavedNote note={clip.note} onEdit={() => setEditing({})} />}
-      </div>
+
+      {long && !editing && (
+        <div className="col-span-full flex items-start gap-2 border-t border-stone-100 px-4 pt-3 pb-5 text-left md:px-5">
+          <Arrow />
+          <p className="min-w-0 flex-1 -rotate-1 font-hand text-[15px]/[1.35] break-words whitespace-pre-wrap text-brand-700 md:text-base/[1.35]">{note}</p>
+        </div>
+      )}
+
+      {editing && (
+        <div className="col-span-full">
+          <ClippingNoteEditor session={session} clip={clip} onClose={close} onDone={(saved) => {
+            onSaved(clip, saved)
+            close()
+          }} />
+        </div>
+      )}
     </article>
   )
 }
@@ -92,13 +239,16 @@ export default function Clippings({ session, books }) {
   const pending = useRef(false)
   const [sendError, setSendError] = useState(null)
   const byDoc = useMemo(() => new Map(books.map((b) => [b.document, b])), [books])
+  const phone = usePhone()
   const missingPosts = microblog ? (postData?.items || []).filter((post) => post.missing && byDoc.has(post.document)) : []
 
   // Only clippings of books the library shows (metadata-less ones are hidden everywhere unless Settings shows them).
   const all = (items ?? []).filter((c) => byDoc.has(c.document))
   const counts = all.reduce((m, c) => m.set(c.document, (m.get(c.document) ?? 0) + 1), new Map())
-  // The filter ends with the book's last clipping.
-  const only = counts.has(picked) ? picked : null
+  // The filter ends with the book's last clipping. Phones always show one book: the first, until another is picked.
+  const tabbed = phone && counts.size > 1
+  const only = counts.has(picked) ? picked : tabbed ? counts.keys().next().value : null
+  useSwipeTabs(tabbed ? [...counts.keys()] : [], only, setOnly)
   const q = query.trim().toLowerCase()
   const matches = all.filter((c) => {
     if (only && c.document !== only) return false
@@ -107,6 +257,8 @@ export default function Clippings({ session, books }) {
   })
   const groups = [...new Set(matches.map((c) => c.document))].map((doc) => ({ book: byDoc.get(doc), clips: matches.filter((c) => c.document === doc) }))
   const daily = all.length ? ofTheDay(all) : null
+  // Leaves lean left and right in turn down the page.
+  const tilts = new Map(groups.flatMap((g) => g.clips).map((c, i) => [c, i % 2 ? 0.3 : -0.35]))
 
   async function addToMicroblog(clip) {
     if (pending.current) return
@@ -148,8 +300,10 @@ export default function Clippings({ session, books }) {
   }
 
   return (
-    <div className="px-4 pt-6 pb-4 md:px-8 md:pt-6 lg:px-12">
-      <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-stone-900 md:mt-0 md:flex md:h-11 md:items-center md:text-4xl">Clippings</h1>
+    <div className="relative isolate">
+      <div aria-hidden="true" className="grid-field grid-bleed pointer-events-none absolute top-0 -z-10 h-72 text-brand-500/15 [mask-image:linear-gradient(to_bottom,black_25%,transparent_95%)]" />
+      <div className="overflow-x-clip px-4 pt-6 pb-4 md:px-8 md:pt-6 lg:px-12">
+      <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-stone-900 md:mt-0 md:text-5xl">Clippings</h1>
       {sendError && <p role="alert" className="mt-3 text-sm text-red-600">{sendError}</p>}
       {postError && microblog && <p role="alert" className="mt-3 text-sm text-red-600">Could not load Micro.blog post status: {postError.message}</p>}
       {note && <p role="status" className="mt-2 text-sm text-stone-600">{note}</p>}
@@ -178,12 +332,9 @@ export default function Clippings({ session, books }) {
         </div>
       ) : (
         <>
-          {daily && !q && !only && (
-            <section className="mt-6 md:mt-10 md:text-center">
-              <p className="inline-block -rotate-1 font-hand text-xl text-brand-600">Clipping of the day</p>
-              <div className="mt-2 md:mx-auto md:max-w-3xl">
-                <Clip key={`${daily.document}:${daily.id}`} session={session} clip={daily} book={byDoc.get(daily.document)} onShare={setSharing} onDelete={setDeleting} onSaved={savedNote} showBook onMicroblog={microblog ? addToMicroblog : null} sending={sending} />
-              </div>
+          {daily && !q && (!only || tabbed) && (
+            <section aria-label="Clipping of the day" className="mt-6 mb-10 md:mt-4 md:mb-8">
+              <Clip key={`${daily.document}:${daily.id}`} session={session} clip={daily} book={byDoc.get(daily.document)} onShare={setSharing} onDelete={setDeleting} onSaved={savedNote} daily onMicroblog={microblog ? addToMicroblog : null} sending={sending} />
             </section>
           )}
 
@@ -216,7 +367,8 @@ export default function Clippings({ session, books }) {
             </details>
           </div>
 
-          {counts.size > 1 && (
+          {tabbed && <BookTabs books={byDoc} counts={counts} current={only} onSelect={setOnly} />}
+          {counts.size > 1 && !tabbed && (
             <div className="mt-2 flex h-11 items-center justify-between text-sm font-medium">
               <div className="relative flex h-full items-center gap-1.5 rounded-lg text-stone-700 focus-within:ring-2 focus-within:ring-brand-500/60">
                 {only ? `1 of ${counts.size} books` : `All ${counts.size} books`}
@@ -234,21 +386,23 @@ export default function Clippings({ session, books }) {
           )}
           {groups.length === 0 && (
             <EmptyState compact icon={Search} title="No clippings match">
-              Try another word, or clear the book filter.
+              {tabbed ? 'Try another word, or another book.' : 'Try another word, or clear the book filter.'}
             </EmptyState>
           )}
           {groups.map(({ book, clips }, i) => (
-            <section key={book.document} className={i ? 'mt-12' : counts.size < 2 ? 'mt-8' : 'mt-4'}>
-              <a href={`#/book/${book.document}`} className="flex items-center gap-4">
-                <Cover session={session} book={book} small className="w-12" />
-                <div className="min-w-0">
-                  <h2 className={`font-display font-semibold break-words text-pretty! text-stone-900 ${headingSize(bookName(book))}`}>{bookName(book)}</h2>
-                  <p className="mt-1 truncate text-sm text-stone-500">{book.author}</p>
+            <section key={book.document} className={i ? 'mt-10 md:mt-12' : counts.size < 2 ? 'mt-8' : tabbed ? 'mt-5' : 'mt-4'}>
+              <a href={`#/book/${book.document}`} className="flex items-center gap-3 border-b border-stone-300 pb-1">
+                <Cover session={session} book={book} small className="w-[26px] shrink-0" />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <h2 className={`font-serif font-medium break-words text-pretty text-stone-900 ${headingSize(bookName(book))}`}>{bookName(book)}</h2>
+                  {book.author && <span aria-hidden="true" className="hidden text-stone-400 md:inline">•</span>}
+                  {book.author && <p className="text-sm text-stone-500">{book.author}</p>}
                 </div>
+                <span className="shrink-0 text-[11px] font-bold tracking-[0.02em] text-stone-500">{clips.length} {clips.length === 1 ? 'clipping' : 'clippings'}</span>
               </a>
-              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))] items-start gap-x-7">
                 {clips.map((c) => (
-                  <Clip key={c.id} session={session} clip={c} book={book} onShare={setSharing} onDelete={setDeleting} onSaved={savedNote} onMicroblog={microblog ? addToMicroblog : null} sending={sending} />
+                  <Clip key={c.id} session={session} clip={c} book={book} tilt={tilts.get(c) ?? 0} onShare={setSharing} onDelete={setDeleting} onSaved={savedNote} onMicroblog={microblog ? addToMicroblog : null} sending={sending} />
                 ))}
               </div>
             </section>
@@ -273,6 +427,7 @@ export default function Clippings({ session, books }) {
           onClose={() => setDeleting(null)}
         />
       )}
+      </div>
     </div>
   )
 }

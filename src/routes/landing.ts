@@ -1,6 +1,6 @@
 /**
  * The public landing page (served at / unless LEGACY_WEB=1). Static HTML in the
- * app's own visual language: Lora headlines, Inter text, Caveat accents, stone
+ * app's own visual language: Lora headlines, Zalando Sans text, Balsamiq Sans accents, stone
  * neutrals and forest green, light and dark. The art in assets/landing is made by
  * app/store/make-assets.mjs from the real app with sample data.
  */
@@ -81,8 +81,8 @@ export const STYLE = `
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 "InterVariable",ui-sans-serif,system-ui,sans-serif;
-  font-feature-settings:"cv02","cv03","cv04","cv11";-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 "Zalando Sans",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
 a:focus-visible,button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:4px}
 p{text-wrap:pretty}
@@ -90,7 +90,7 @@ img{display:block;width:100%;height:auto}
 .wrap{max-width:1280px;margin:0 auto;padding:0 32px}
 @media (max-width:640px){.wrap{padding:0 22px}}
 h1,h2,h3{font-family:"Lora",ui-serif,serif;color:var(--ink);font-weight:400;letter-spacing:-.045em;text-wrap:balance;margin:0}
-.hand{font-family:"Caveat",cursive;font-weight:600;color:var(--brand-ink)}
+.hand{font-family:"Balsamiq Sans",sans-serif;font-weight:400;color:var(--brand-ink)}
 
 /* header */
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--page) 85%,transparent);backdrop-filter:blur(12px);
@@ -125,7 +125,7 @@ nav .btn{height:38px;padding:0 16px;font-size:14px}
 
 /* hero */
 .hero{display:grid;grid-template-columns:1fr;gap:48px;padding-block:56px 72px;align-items:center}
-.hero .eyebrow{font-size:24px;transform:rotate(-2deg);display:inline-block}
+.hero .eyebrow{font-size:19px;transform:rotate(-2deg);display:inline-block}
 .hero h1{font-size:clamp(2.2rem,5.2vw,4.75rem);line-height:1.25;margin-top:6px}
 .u{position:relative;white-space:nowrap}
 .u::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-6px;height:14px;
@@ -203,7 +203,7 @@ section.band{padding:0;background:#243c31;color:#f5f2e9}
 .pair>*{min-width:0} /* lets the code block scroll instead of widening the page */
 .pair .copy p{font-size:15px;line-height:1.8;color:var(--soft);max-width:430px;margin:24px 0 0}
 .pair .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.pair .hand{display:inline-block;font-size:22px;transform:rotate(-2deg);margin-bottom:10px}
+.pair .hand{display:inline-block;font-size:17px;transform:rotate(-2deg);margin-bottom:10px}
 .code{margin:0;padding:28px;background:#1a2c24;color:#e0e5da;font:13px/1.9 "Geist Mono",ui-monospace,monospace;overflow-x:auto;
   border-radius:12px;box-shadow:8px 12px 0 var(--frame-shadow)}
 .code b{font-weight:500;color:#8fb9a6}
@@ -252,7 +252,7 @@ try {
 } catch (_) {}
 </script>
 <link rel="icon" type="image/png" href="${basePath}/favicon.png">
-<link rel="preload" href="${basePath}/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${basePath}/fonts/zalando-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${basePath}/fonts/lora-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>${fontFaces}${STYLE}</style></head>
 <body>

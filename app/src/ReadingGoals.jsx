@@ -1,51 +1,82 @@
 import { useEffect, useState } from 'react'
 import { Check, PenLine } from 'lucide-react'
 import { api, cached } from './api.js'
-import { Card, Cover, useLoad } from './ui.jsx'
+import { Card, Cover, SLIP_TAG, Slip, pct, useLoad } from './ui.jsx'
 
-// The newest book in front, the ones before it behind it on the right, all standing on one line.
-function CoverStack({ session, books }) {
+const TILTS = ['-rotate-[4deg]', 'rotate-[3deg]', '-rotate-[2deg]', 'rotate-[5deg]', '-rotate-[3deg]', 'rotate-[2deg]', '-rotate-[5deg]', 'rotate-[4deg]', '-rotate-1', 'rotate-[3deg]', '-rotate-[3deg]', 'rotate-1']
+const MAX_SLOTS = 100
+const finishedOn = (b) => new Date(b.finished_at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+
+// One slot per book of the goal: finished books as covers, the book you're furthest into
+// filling up from the bottom, the rest as dashed outlines. Up to 24 slots sit in one row on
+// wide screens (two on phones); bigger goals wrap into more rows.
+function GoalShelf({ session, goal, finished, next }) {
+  const slots = Math.min(Math.max(goal.target, goal.completed), MAX_SLOTS)
+  const cols = Math.max(12, slots <= 24 ? slots : slots <= 60 ? Math.ceil(slots / 2) : Math.ceil(slots / 4))
+  const gap = cols <= 12 ? 'gap-x-[18px] gap-y-3.5 md:gap-3.5' : cols <= 24 ? 'gap-2.5 md:gap-2' : 'gap-1.5 md:gap-[5px]'
+  const lift = 'block transition motion-reduce:transition-none md:hover:-translate-y-0.5'
   return (
-    <div aria-hidden className="flex shrink-0 items-end">
-      {books.map((b, i) => (
-        <span key={b.document} className="relative block rounded-[2px] shadow-[1px_1px_4px_rgb(0_0_0/0.18)]" style={{ zIndex: books.length - i, width: 56 - i * 4, marginLeft: i ? i * 4 - 44 : 0 }}>
-          <Cover session={session} book={b} tiny className="w-full rounded-[2px]! shadow-none!" />
-        </span>
-      ))}
-    </div>
+    <ol aria-label="Books toward your goal" style={{ '--cols': cols, '--half': Math.ceil(cols / 2) }}
+      className={`grid min-w-0 flex-[1_1_100%] grid-cols-[repeat(var(--half),minmax(0,1fr))] md:flex-[3_1_400px] md:grid-cols-[repeat(var(--cols),minmax(0,1fr))] ${gap}`}>
+      {Array.from({ length: slots }, (_, i) => {
+        const tilt = TILTS[i % TILTS.length]
+        // The server counts finishes; a count past the books here shows as plain spines.
+        const book = i < goal.completed ? finished[i] : null
+        let slot
+        if (book) {
+          const label = `Book ${i + 1}: ${book.title || book.filename || 'Untitled book'}, finished ${finishedOn(book)}`
+          slot = (
+            <a href={`#/book/${book.document}`} aria-label={label} title={label} className={`${lift} ${tilt}`}>
+              <Cover session={session} book={book} tiny className="w-full rounded-[2px]!" />
+            </a>
+          )
+        } else if (i < goal.completed) {
+          slot = <span className={`block aspect-[2/3] rounded-[2px] bg-brand-500 ${tilt}`} />
+        } else if (i === goal.completed && next) {
+          const label = `Book ${i + 1}, up next: ${next.title || next.filename || 'Untitled book'}, ${pct(next.percentage)} read`
+          slot = (
+            <a href={`#/book/${next.document}`} aria-label={label} title={label} className={`${lift} relative aspect-[2/3] overflow-hidden rounded-[2px] border border-stone-400 bg-stone-100 ${tilt}`}>
+              <span className="absolute inset-x-0 bottom-0 bg-brand-500" style={{ height: pct(next.percentage) }} />
+            </a>
+          )
+        } else {
+          slot = <span className={`block aspect-[2/3] rounded-[2px] border border-dashed border-stone-400 ${tilt}`} />
+        }
+        return <li key={i} aria-hidden={slot.type === 'span' || undefined}>{slot}</li>
+      })}
+    </ol>
   )
 }
 
-// latest: the books finished last this year, newest first.
-export function ReadingGoalCard({ session, goals, latest = [] }) {
+// finished: the books finished this year, oldest first. next: the book in progress that's furthest along.
+export function ReadingGoalCard({ session, goals, finished = [], next = null }) {
   const year = new Date().getFullYear()
   const goal = goals?.goals?.find(g => g.year === year)
   if (!goal) return null
   const remaining = goal.target - goal.completed
   return (
-    <Card className="mt-6 flex items-center gap-4 p-4">
-      {latest.length > 0 && <CoverStack session={session} books={latest} />}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs text-stone-500">Your {year} reading goal</h2>
-          <a href="#/settings/goals" aria-label="Edit reading goal" className="-my-3.5 -mr-3.5 grid size-11 place-items-center rounded-full text-brand-600 active:bg-stone-100 md:hover:bg-stone-100">
-            {/* Smaller than the share icon, with lines as thick: 2.2 at 16 px is 1.75 at 20 px. */}
-            <PenLine className="size-4" strokeWidth={2.2} />
+    <Slip paper="bg-brand-50 ring-brand-200" className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-4">
+      <span aria-hidden="true" className="washi washi-diagonal absolute -top-3.5 left-1/2 h-[30px] w-[132px] -ml-[66px] -rotate-3 md:left-[45%] md:ml-0" />
+      <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2 md:max-w-[340px]">
+        <div className="flex items-center gap-1.5">
+          <h2 className={SLIP_TAG}>{year} reading goal</h2>
+          <a href="#/settings/goals" aria-label="Edit reading goal" className="-my-3 grid size-11 place-items-center rounded-full text-stone-600 active:bg-stone-100 md:hover:bg-stone-100">
+            <PenLine className="size-4" strokeWidth={2} />
           </a>
         </div>
-        <p className="mt-0.5 font-display text-xl font-semibold text-stone-900 md:text-2xl">{goal.completed} of {goal.target} books</p>
+        <p className="text-[2.375rem]/none font-bold text-stone-900 md:text-[2.75rem]/none">
+          {goal.completed} <span className="text-[1.375rem] font-normal text-stone-600">of {goal.target} books</span>
+        </p>
         {remaining <= 0 ? (
-          <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-600"><Check className="size-3.5" strokeWidth={2.5} /> Goal reached</p>
+          <p className="flex items-center gap-1 text-[0.8125rem] font-medium text-brand-600"><Check className="size-3.5" strokeWidth={2.5} /> Goal reached</p>
         ) : (
-          <>
-            <div role="progressbar" aria-label={`${year} reading goal`} aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={goal.completed} aria-valuetext={`${goal.completed} of ${goal.target} books finished`} className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
-              <div className="h-full rounded-full bg-brand-500" style={{ width: `${goal.completed / goal.target * 100}%` }} />
-            </div>
-            <p className="mt-1.5 text-xs text-stone-500">{remaining} more {remaining === 1 ? 'book' : 'books'} to reach your goal</p>
-          </>
+          <p role="progressbar" aria-label={`${year} reading goal`} aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={goal.completed} aria-valuetext={`${goal.completed} of ${goal.target} books finished`} className="text-[0.8125rem] text-stone-700">
+            {remaining} more {remaining === 1 ? 'book' : 'books'} to reach your goal
+          </p>
         )}
       </div>
-    </Card>
+      <GoalShelf session={session} goal={goal} finished={finished} next={remaining > 0 ? next : null} />
+    </Slip>
   )
 }
 

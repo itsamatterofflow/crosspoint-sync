@@ -86,7 +86,7 @@ export function AddNote({ onClick }) {
 export function SavedNote({ note, onEdit }) {
   return (
     <div className={`${pocket} ${inset} flex items-start gap-2 py-4 pr-2 pl-5`}>
-      <p className="min-w-0 flex-1 border-l-2 border-brand-500/45 pl-3 font-hand text-xl/7 break-words whitespace-pre-wrap text-stone-800">{note}</p>
+      <p className="min-w-0 flex-1 border-l-2 border-brand-500/45 pl-3 font-hand text-lg/7 break-words whitespace-pre-wrap text-stone-800">{note}</p>
       <button type="button" aria-label="Edit note" title="Edit note" onPointerDown={stop} onClick={onEdit} className="-my-2 grid size-11 shrink-0 place-items-center rounded-full text-brand-600 active:bg-stone-200/60"><NotebookPen aria-hidden="true" className="size-4.5" /></button>
     </div>
   )
